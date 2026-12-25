@@ -1,0 +1,224 @@
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-maroon:       #6B0F1A;
+  --brand-maroon-light: #8B1A26;
+  --brand-maroon-dark:  #4A0A12;
+  --brand-black:        #0D0608;
+  --brand-black-light:  #1A0C0E;
+  --brand-crimson:      #C41E3A;
+  --brand-gold:         #D4A843;
+  --brand-gold-light:   #E8C06A;
+  --brand-gold-pale:    #F5E9C8;
+  --brand-cream:        #FAF3F0;
+  --brand-slate:        #B89A9E;
+  --brand-muted:        #8A6A6E;
+
+  --glass-bg:        rgba(255, 255, 255, 0.06);
+  --glass-border:    rgba(255, 255, 255, 0.10);
+  --glass-bg-dark:   rgba(13, 6, 8, 0.60);
+
+  /* Light mode surfaces */
+  --surface-bg:     #FAF3F0;
+  --surface-card:   #FFFFFF;
+  --surface-border: rgba(107,15,26,0.10);
+  --text-primary:   #1A0C0E;
+  --text-secondary: #5A3A3E;
+  --text-muted:     #8A6A6E;
+
+  --radius-sm:  0.5rem;
+  --radius-md:  0.75rem;
+  --radius-lg:  1rem;
+  --radius-xl:  1.5rem;
+  --radius-2xl: 2rem;
+
+  --font-playfair:  "Playfair Display", Georgia, serif;
+  --font-dm-sans:   "DM Sans", system-ui, sans-serif;
+  --font-jetbrains: "JetBrains Mono", monospace;
+}
+
+.dark {
+  --surface-bg:     #0D0608;
+  --surface-card:   #1A0C0E;
+  --surface-border: rgba(212,168,67,0.12);
+  --text-primary:   #F5E9C8;
+  --text-secondary: #B89A9E;
+  --text-muted:     #8A6A6E;
+}
+
+@layer base {
+  *, *::before, *::after { @apply box-border; }
+
+  html {
+    @apply scroll-smooth;
+    font-family: var(--font-dm-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-[var(--surface-bg)] text-[var(--text-primary)] transition-colors duration-300;
+    font-family: var(--font-dm-sans);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-playfair);
+    @apply font-semibold tracking-tight text-[var(--text-primary)];
+  }
+
+  ::selection {
+    background-color: var(--brand-crimson);
+    color: #FAF3F0;
+  }
+
+  ::-webkit-scrollbar        { @apply w-1.5 h-1.5; }
+  ::-webkit-scrollbar-track  { background: var(--surface-bg); }
+  ::-webkit-scrollbar-thumb  { @apply rounded-full; background: var(--brand-maroon); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--brand-crimson); }
+
+  /* Native <option> elements ignore the parent <select>'s Tailwind text
+     color in most browsers — they fall back to the OS's default text
+     color regardless of the dropdown's own dark background. That mismatch
+     (dark system text on a dark background) is what made every dropdown
+     on the admin dark theme unreadable once opened. Explicit color +
+     background-color here is required; @apply text-white on the <option>
+     itself does not reliably work.
+
+     Deliberately NOT scoped via the .bg-brand-black class: that exact
+     class string is also used elsewhere in the app as dark:bg-brand-black,
+     and the production minifier (cssnano, via `next build`) was fusing
+     this rule with that unrelated utility into one malformed selector
+     (`.dark\:bg-brand-black:is(.dark *)select option`), breaking the
+     build. A dedicated data-attribute can't collide with any Tailwind-
+     generated class name, so it's used instead — add
+     data-theme="dark-select" to any admin <select> that needs this. */
+  select[data-theme="dark-select"] option {
+    background-color: #0D0608;
+    color: #FFFFFF;
+  }
+}
+
+@layer components {
+
+  .glass {
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    @apply backdrop-blur-xl;
+  }
+  .glass-dark {
+    background: var(--glass-bg-dark);
+    border: 1px solid var(--glass-border);
+    @apply backdrop-blur-xl;
+  }
+
+  .text-gold-shimmer {
+    background: linear-gradient(
+      105deg,
+      var(--brand-gold) 0%,
+      var(--brand-gold-light) 50%,
+      var(--brand-gold) 100%
+    );
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 3s linear infinite;
+  }
+
+  .text-crimson-shimmer {
+    background: linear-gradient(
+      105deg,
+      var(--brand-crimson) 0%,
+      #E8406A 50%,
+      var(--brand-crimson) 100%
+    );
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 3s linear infinite;
+  }
+
+  .section-pad { @apply px-4 py-20 sm:px-6 lg:px-8 lg:py-28; }
+
+  .container-aspcs { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+
+  .btn-primary {
+    @apply relative inline-flex items-center gap-2 rounded-xl
+           bg-brand-crimson px-6 py-3 text-sm font-semibold
+           text-white shadow-crimson transition-all duration-300
+           hover:-translate-y-0.5 hover:bg-brand-maroon-light hover:shadow-glow-crimson
+           active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-gold {
+    @apply relative inline-flex items-center gap-2 rounded-xl
+           bg-brand-gold px-6 py-3 text-sm font-semibold
+           text-brand-black shadow-glow-gold transition-all duration-300
+           hover:-translate-y-0.5 active:translate-y-0;
+  }
+  .btn-outline {
+    @apply relative inline-flex items-center gap-2 rounded-xl
+           border border-brand-crimson/40 px-6 py-3 text-sm font-semibold
+           text-brand-crimson transition-all duration-300
+           hover:border-brand-crimson hover:bg-brand-crimson/10
+           hover:-translate-y-0.5 active:translate-y-0;
+  }
+  .btn-outline-gold {
+    @apply relative inline-flex items-center gap-2 rounded-xl
+           border border-brand-gold/40 px-6 py-3 text-sm font-semibold
+           text-brand-gold transition-all duration-300
+           hover:border-brand-gold hover:bg-brand-gold/10
+           hover:-translate-y-0.5 active:translate-y-0;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center gap-2 rounded-xl px-6 py-3
+           text-sm font-semibold transition-all duration-200
+           hover:bg-brand-maroon/5 dark:hover:bg-white/5;
+  }
+
+  .input-field {
+    @apply w-full rounded-xl border border-[var(--surface-border)]
+           bg-[var(--surface-card)] px-4 py-3 text-sm
+           text-[var(--text-primary)] placeholder:text-[var(--text-muted)]
+           outline-none transition-all duration-200
+           focus:border-brand-crimson/60 focus:ring-2 focus:ring-brand-crimson/20;
+  }
+
+  .section-eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full
+           border border-brand-gold/30 bg-brand-gold/10
+           px-4 py-1.5 text-xs font-semibold uppercase
+           tracking-widest text-brand-gold;
+  }
+
+  .card {
+    @apply rounded-2xl border border-[var(--surface-border)]
+           bg-[var(--surface-card)] shadow-card
+           transition-all duration-300 hover:shadow-card-hover;
+  }
+
+  .divider-gold {
+    @apply h-px w-full bg-gradient-to-r from-transparent via-brand-gold/40 to-transparent;
+  }
+
+  .divider-crimson {
+    @apply h-px w-full bg-gradient-to-r from-transparent via-brand-crimson/40 to-transparent;
+  }
+}
+
+@layer utilities {
+  .text-balance  { text-wrap: balance; }
+  .text-pretty   { text-wrap: pretty; }
+  .animate-delay-100 { animation-delay: 100ms; }
+  .animate-delay-200 { animation-delay: 200ms; }
+  .animate-delay-300 { animation-delay: 300ms; }
+  .animate-delay-400 { animation-delay: 400ms; }
+  .animate-delay-500 { animation-delay: 500ms; }
+  .opacity-init-0    { opacity: 0; }
+}
+
+.page-enter { animation: fade-up 0.5s ease-out forwards; }
