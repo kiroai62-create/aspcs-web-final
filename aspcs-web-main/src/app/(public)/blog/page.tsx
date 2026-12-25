@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Search, Calendar, Clock, TrendingUp, Tag, ChevronRight, Loader2 } from "lucide-react";
+import { Search, Calendar, Clock, TrendingUp, Tag, ChevronRight, Loader2, Star } from "lucide-react";
 import Link from "next/link";
 import { getPublishedBlogs, getFeaturedBlogs, type BlogPost } from "@/lib/publicApi";
 import { cn } from "@/lib/utils";
