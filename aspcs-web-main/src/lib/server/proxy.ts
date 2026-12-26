@@ -1,12 +1,9 @@
 // Runtime proxy to the backend. BACKEND_URL is read on every request, so it
 // can be added or changed on Railway without rebuilding the frontend.
 import type { NextRequest } from "next/server";
+import { backendOrigin } from "@/lib/config";
 
 const HOP = new Set(["connection", "keep-alive", "transfer-encoding", "te", "trailer", "upgrade", "host", "content-length", "accept-encoding", "expect"]);
-
-export function backendOrigin(): string {
-  return (process.env.BACKEND_URL || "http://localhost:4000").trim().replace(/\/+$/, "").replace(/\/api\/v1$/, "");
-}
 
 export async function proxy(req: NextRequest, prefix: string, path: string[]) {
   const url = `${backendOrigin()}${prefix}/${path.map(encodeURIComponent).join("/")}${req.nextUrl.search}`;
@@ -35,7 +32,7 @@ export async function proxy(req: NextRequest, prefix: string, path: string[]) {
       {
         data: null,
         success: false,
-        message: process.env.BACKEND_URL
+        message: process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_BASE_URL
           ? "The server is starting or unreachable. Please try again in a moment."
           : "BACKEND_URL is not set on the frontend service.",
         timestamp: new Date().toISOString(),

@@ -11,11 +11,18 @@
  */
 const stripSlash = (s: string) => s.replace(/\/+$/, "");
 
-export const BACKEND_URL = stripSlash(process.env.BACKEND_URL || "http://localhost:4000").replace(/\/api\/v1$/, "");
+/** Backend origin for server-side code. Uses BACKEND_URL, or falls back to
+ *  NEXT_PUBLIC_API_BASE_URL (minus /api/v1), read at runtime. */
+export function backendOrigin(): string {
+  const env = process.env;
+  const raw = env["BACKEND_URL"] || env["NEXT_PUBLIC_API_BASE_URL"] || process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000";
+  return stripSlash(raw.trim()).replace(/\/api\/v1$/, "");
+}
+export const BACKEND_URL = backendOrigin();
 
 export const API_BASE: string =
   typeof window === "undefined"
-    ? `${BACKEND_URL}/api/v1`
+    ? `${backendOrigin()}/api/v1`
     : stripSlash(process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1");
 
 export const SITE_URL = stripSlash(
