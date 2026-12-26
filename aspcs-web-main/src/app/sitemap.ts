@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/config";
 import { fetchBlogPage } from "@/lib/publicApi";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 const STATIC = [
   "", "/about", "/about/chairman", "/academics", "/admissions", "/blog", "/careers", "/contact", "/events",

@@ -11,11 +11,14 @@
  */
 const stripSlash = (s: string) => s.replace(/\/+$/, "");
 
-export const BACKEND_URL = stripSlash(process.env.BACKEND_URL || "http://localhost:4000");
+export const BACKEND_URL = stripSlash(process.env.BACKEND_URL || "http://localhost:4000").replace(/\/api\/v1$/, "");
 
 export const API_BASE: string =
   typeof window === "undefined"
     ? `${BACKEND_URL}/api/v1`
     : stripSlash(process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1");
 
-export const SITE_URL = stripSlash(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
+export const SITE_URL = stripSlash(
+  process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "http://localhost:3000")
+);

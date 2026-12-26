@@ -54,7 +54,8 @@ Each folder has a `railway.json`, so build/start commands and health checks are 
    | `NEXT_PUBLIC_APP_URL` | public site URL, e.g. `https://aspcspatna.ac.in` |
 
    `BACKEND_URL` uses Railway private networking (fast, not exposed). You can also paste the backend's
-   public `https://…up.railway.app` URL instead. Set it **before** the first build: Next.js reads it at build time.
+   public `https://…up.railway.app` URL instead. It is read at runtime, so changing it only needs a restart/redeploy.
+   Check it by opening `https://<your-site>/api/v1/health`: it must show `{"status":"ok"}`.
    If the backend service has no `PORT` variable, add `PORT=8080` to the backend.
 
 4. **Settings → Networking → Generate Domain** (or add your custom domain) on the frontend only.

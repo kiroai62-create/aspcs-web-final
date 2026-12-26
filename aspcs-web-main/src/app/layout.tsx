@@ -1,13 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { Toaster } from "react-hot-toast";
 import "@/styles/globals.css";
+import { SITE_URL } from "@/lib/config";
 
 // Fonts are loaded through the Google Fonts CSS import in src/styles/globals.css.
 // Keeping font setup in CSS avoids the Next.js/Turbopack next/font build-resolution error.
 
 // ─── Metadata ─────────────────────────────────────────────────────────────
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(SITE_URL),
  title: {
   default: "Acharya Shree Sudarshan Patna Central School | Best CBSE School in Patna",
   template: "%s | ASPCS",
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    url: process.env.NEXT_PUBLIC_APP_URL,
+    url: SITE_URL,
     siteName: "ASPCS",
     title: "ASPCS — A Premier School of Creative Sciences",
     description:
