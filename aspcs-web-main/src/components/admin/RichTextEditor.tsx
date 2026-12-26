@@ -121,14 +121,20 @@ export default function RichTextEditor({
   const redoStack = useRef<string[]>([]);
   const skipNextHistoryPush = useRef(false);
 
+  // Load the current value into the editable area: on first mount (editing an
+  // existing post), when returning from HTML mode, and when the parent
+  // replaces the value. While typing, value already equals the DOM, so this
+  // never resets the caret.
   useEffect(() => {
-    if (editorRef.current && mode === "visual") {
-      if (editorRef.current.innerHTML !== value && value !== htmlSource) {
-        editorRef.current.innerHTML = value || "";
-        undoStack.current = [value || ""];
-        redoStack.current = [];
-      }
+    const el = editorRef.current;
+    if (!el || mode !== "visual") return;
+    const current = el.innerHTML === "<br>" ? "" : el.innerHTML;
+    if (current !== (value || "")) {
+      el.innerHTML = value || "";
+      undoStack.current = [value || ""];
+      redoStack.current = [];
     }
+    updateCounts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, mode]);
 
