@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { FileText, Download, ExternalLink } from "lucide-react";
+import { FileText, ExternalLink } from "lucide-react";
 
 // ─── PDF Document Links ───────────────────────────────────────────────────────
 // Replace these URLs with your actual uploaded PDF paths under /public/docs/
@@ -85,7 +85,7 @@ export default function MandatoryDisclosurePage() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="rounded-3xl border border-[var(--surface-border)] bg-[var(--surface-card)] p-6 shadow-card lg:p-10"
+            className="rounded-3xl border border-[var(--surface-border)] bg-[var(--surface-card)] p-4 shadow-card sm:p-6 lg:p-10"
           >
 
             {/* ── A: General Information ─────────────────────────── */}
@@ -184,7 +184,7 @@ export default function MandatoryDisclosurePage() {
             </div>
 
             {/* Result Tables */}
-            <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2 [&>*]:min-w-0">
               {/* Class X */}
               <div>
                 <p className="mb-3 text-sm font-bold text-[var(--text-primary)]">RESULT CLASS: X</p>

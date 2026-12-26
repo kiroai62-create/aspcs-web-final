@@ -22,13 +22,11 @@ import {
   ChevronDown,
   ClipboardCheck,
   FilePlus2,
-  Mail,
-  MessageCircle,
+  Inbox,
   History,
   BarChart3,
   KeyRound,
   ShieldCheck,
-  UploadCloud,
 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
@@ -45,6 +43,7 @@ const navItems = [
   { label: "Blog",           href: "/admin/blog",           icon: FileText,        roles: ["SUPER_ADMIN","ADMIN","EDITOR"] },
   { label: "Gallery",        href: "/admin/gallery",        icon: Images,          roles: ["SUPER_ADMIN","ADMIN","EDITOR"] },
   { label: "Admissions",     href: "/admin/admissions",     icon: GraduationCap,   roles: ["SUPER_ADMIN","ADMIN","EDITOR"] },
+  { label: "Messages",       href: "/admin/messages",       icon: Inbox,           roles: ["SUPER_ADMIN","ADMIN","EDITOR"] },
   { label: "Events",         href: "/admin/events",         icon: CalendarDays,    roles: ["SUPER_ADMIN","ADMIN","EDITOR"] },
   { label: "Careers",        href: "/admin/careers",        icon: Briefcase,       roles: ["SUPER_ADMIN","ADMIN","EDITOR"] },
   { label: "Media",          href: "/admin/media",          icon: ImagePlus,       roles: ["SUPER_ADMIN","ADMIN","EDITOR"] },
@@ -88,18 +87,10 @@ export default function AdminSidebar({ onClose }: { onClose?: () => void }) {
           <span className="font-display text-sm font-bold text-white">ASPCS Admin</span>
         </Link>
         {onClose && (
-          <button onClick={onClose} className="text-brand-slate hover:text-white lg:hidden">
+          <button onClick={onClose} aria-label="Close menu" className="text-brand-slate hover:text-white lg:hidden">
             <X size={18} />
           </button>
         )}
-      </div>
-
-      {/* View Website link */}
-      <div className="px-3 pt-3">
-        <a href="https://aspcspatna.ac.in" target="_blank" rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-xs font-medium text-brand-slate hover:border-brand-gold/30 hover:text-white">
-          View Website ↗
-        </a>
       </div>
 
       {/* Nav */}

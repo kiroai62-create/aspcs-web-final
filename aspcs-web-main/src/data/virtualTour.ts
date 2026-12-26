@@ -126,7 +126,7 @@ export const TOUR_SCENES: TourScene[] = [
     category: "Academics",
     panoramaUrl: "/virtual-tour/panoramas/academic-block.jpg",
     videoPublicId: SCENE_VIDEO_PUBLIC_IDS["academic-block"],
-    thumbnailUrl: "/virtual-tour/thumbnails/academic-block.jpg",
+    thumbnailUrl: "/images/school-building.jpg",
     hotspots: [],
   },
   {
@@ -136,7 +136,7 @@ export const TOUR_SCENES: TourScene[] = [
     category: "Technology",
     panoramaUrl: "/virtual-tour/panoramas/computer-lab.jpg",
     videoPublicId: SCENE_VIDEO_PUBLIC_IDS["computer-lab"],
-    thumbnailUrl: "/virtual-tour/thumbnails/computer-lab.jpg",
+    thumbnailUrl: "/images/computer-lab.png",
     hotspots: [],
   },
   {
@@ -162,7 +162,7 @@ export const TOUR_SCENES: TourScene[] = [
   category: "Learning",
   panoramaUrl: "/virtual-tour/panoramas/library.jpg",
   localVideoSources: ["/images/gallery/Library.mp4"],
-  thumbnailUrl: "/virtual-tour/thumbnails/library.mp4",
+  thumbnailUrl: "/images/library.png",
   hotspots: [],
 },
   {
@@ -172,7 +172,7 @@ export const TOUR_SCENES: TourScene[] = [
     category: "Innovation",
     panoramaUrl: "/virtual-tour/panoramas/steam-lab.jpg",
     videoPublicId: SCENE_VIDEO_PUBLIC_IDS["steam-lab"],
-    thumbnailUrl: "/virtual-tour/thumbnails/steam-lab.jpg",
+    thumbnailUrl: "/images/STEAM.png",
     hotspots: [
       {
         id: "ai-robotics-lab-hotspot",
@@ -235,7 +235,7 @@ export const TOUR_SCENES: TourScene[] = [
     category: "Sports",
     panoramaUrl: "/virtual-tour/panoramas/sports.jpg",
     videoPublicId: SCENE_VIDEO_PUBLIC_IDS["sports"],
-    thumbnailUrl: "/virtual-tour/thumbnails/sports.jpg",
+    thumbnailUrl: "/images/sports.png",
     hotspots: [],
   },
   {
@@ -247,7 +247,7 @@ export const TOUR_SCENES: TourScene[] = [
     videoPublicId: SCENE_VIDEO_PUBLIC_IDS["hostel"],
     thumbnailUrl: SCENE_VIDEO_PUBLIC_IDS["hostel"]
       ? cloudinaryPosterUrl(SCENE_VIDEO_PUBLIC_IDS["hostel"]!)
-      : "/virtual-tour/thumbnails/hostel.jpg",
+      : "/images/hostel.png",
     hotspots: [],
   },
 ];

@@ -14,7 +14,7 @@ import {
 import { AuthenticatedRequest } from "../middleware/auth";
 
 const loginSchema = z.object({
-  email: z.string().email(),
+  email: z.string().trim().toLowerCase().email(),
   password: z.string().min(1),
 });
 
@@ -85,7 +85,7 @@ export const refresh = asyncHandler(async (req: Request, res: Response) => {
   } catch {
     throw new ApiError(401, "Invalid or expired refresh token");
   }
-  const user = db.prepare("SELECT * FROM admin_users WHERE id = ?").get(payload.sub) as
+  const user = db.prepare("SELECT * FROM admin_users WHERE id = ? AND is_active = 1").get(payload.sub) as
     | AdminUserRow
     | undefined;
   if (!user) throw new ApiError(401, "User not found");

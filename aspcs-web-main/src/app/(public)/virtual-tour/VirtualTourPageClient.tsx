@@ -315,7 +315,7 @@ export default function VirtualTourPageClient() {
             {loadedScenes.size} location{loadedScenes.size === 1 ? "" : "s"} played
           </span>
         </div>
-        <div className="relative aspect-video min-h-[240px] overflow-hidden rounded-2xl border border-amber-400/25 bg-black shadow-2xl shadow-black/30 sm:min-h-[360px] lg:min-h-[480px]">
+        <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-amber-400/25 bg-black shadow-2xl shadow-black/30">
           {activeSources.length ? (
             <SceneVideoPlayer
               key={activeScene.id}

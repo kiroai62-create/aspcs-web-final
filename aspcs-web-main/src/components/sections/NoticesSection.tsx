@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { FileText, Bell, ArrowRight, ExternalLink, Clock, CalendarDays, MapPin, Loader2 } from "lucide-react";
+import { FileText, Bell, ArrowRight, ExternalLink, Clock, MapPin, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getPublishedNotices, getUpcomingEvents, type Notice, type Event } from "@/lib/publicApi";
 

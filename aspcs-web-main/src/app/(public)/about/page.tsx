@@ -4,12 +4,7 @@ import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { CheckCircle2, ArrowRight, Award, Users, BookOpen, Heart, Target, Eye } from "lucide-react";
-import FacultyGrid, { FacultyCard } from "@/components/ui/FacultyCard";
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  show:   { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } },
-};
+import FacultyGrid from "@/components/ui/FacultyCard";
 
 const milestones = [
   { year: "1980", title: "Founded",            desc: "ASPCS established with a vision to provide quality education" },
@@ -158,7 +153,7 @@ export default function AboutPage() {
               <motion.div
                 animate={{ y: [-4, 4, -4] }}
                 transition={{ duration: 4, repeat: Infinity }}
-                className="absolute -bottom-6 -left-6 rounded-2xl border border-brand-gold/30 bg-white p-5 shadow-card"
+                className="absolute -bottom-6 left-2 rounded-2xl border border-brand-gold/30 bg-white p-5 shadow-card sm:-left-6"
               >
                 <p className="font-display text-3xl font-bold text-brand-crimson">45+</p>
                 <p className="text-xs text-brand-muted">Years of Excellence</p>
@@ -166,7 +161,7 @@ export default function AboutPage() {
               <motion.div
                 animate={{ y: [4, -4, 4] }}
                 transition={{ duration: 5, repeat: Infinity, delay: 1 }}
-                className="absolute -right-6 top-8 rounded-2xl border border-brand-gold/20 bg-white p-4 shadow-card"
+                className="absolute right-2 top-8 rounded-2xl border border-brand-gold/20 bg-white p-4 shadow-card sm:-right-6"
               >
                 <p className="text-2xl">🏆</p>
                 <p className="mt-1 text-xs font-semibold text-[var(--text-primary)]">CBSE<br />Affiliated</p>

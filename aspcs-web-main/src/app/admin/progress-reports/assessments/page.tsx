@@ -4,7 +4,7 @@ import { Loader2, Save, Send, Search, AlertTriangle, Sparkles } from "lucide-rea
 import { api, unwrapData } from "@/lib/api";
 import toast from "react-hot-toast";
 
-const CLASSES = ["Nursery","KG I","KG II","Class I","Class II","Class III","Class IV","Class V","Class VI","Class VII","Class VIII","Class IX","Class X"];
+const CLASSES = ["Nursery","KG I","KG II","Class I","Class II","Class III","Class IV","Class V","Class VI","Class VII","Class VIII","Class IX","Class X","Class XI","Class XII"];
 const SECTIONS = ["A","B","C","D"];
 const BEHAVIOUR_FIELDS = [
   { key: "disciplineScore",     label: "Discipline" },
@@ -323,9 +323,9 @@ const handleGenerateRemarks = async (row: GridRow) => {
                   </div>
                   {row.status && (
                     <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
-                      row.status === "SUBMITTED" ? "border-blue-200 bg-blue-50 text-blue-700" :
-                      row.status === "LOCKED" ? "border-gray-200 bg-gray-50 text-gray-600" :
-                      "border-amber-200 bg-amber-50 text-amber-700"}`}>
+                      row.status === "SUBMITTED" ? "border-blue-500/30 bg-blue-500/15 text-blue-400" :
+                      row.status === "LOCKED" ? "border-white/10 bg-white/5 text-brand-slate" :
+                      "border-amber-500/30 bg-amber-500/15 text-amber-400"}`}>
                       {row.status}
                     </span>
                   )}

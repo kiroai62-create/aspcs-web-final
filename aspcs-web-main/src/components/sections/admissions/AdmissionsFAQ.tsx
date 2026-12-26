@@ -126,7 +126,7 @@ export default function AdmissionsFAQ() {
             className="mx-auto mt-3 max-w-lg text-sm text-[var(--text-muted)]"
           >
             Can't find your answer? Call us at{" "}
-            <a href="tel:+91XXXXXXXXXX" className="text-brand-gold hover:underline">
+            <a href="tel:+919102997549" className="text-brand-gold hover:underline">
               +91-91029-97549
             </a>
           </motion.p>

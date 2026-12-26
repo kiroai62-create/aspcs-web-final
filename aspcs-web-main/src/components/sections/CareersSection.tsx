@@ -5,9 +5,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { Briefcase, ArrowRight, Users, Calendar, ChevronRight, Loader2 } from "lucide-react";
 import { getActiveJobs, type JobListing } from "@/lib/publicApi";
-import { cn } from "@/lib/utils";
 
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://aspcs-backend-production.up.railway.app/api/v1";
 
 export default function CareersSection() {
   const [jobs,    setJobs]    = useState<JobListing[]>([]);

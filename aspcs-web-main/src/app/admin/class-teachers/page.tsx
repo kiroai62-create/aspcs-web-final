@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, X, Save, Loader2, GraduationCap } from "lucide-react";
+import { Plus, Trash2, X, Loader2, GraduationCap } from "lucide-react";
 import { api, toArray, unwrapData } from "@/lib/api";
 import toast from "react-hot-toast";
 
-const CLASSES = ["Nursery","KG I","KG II","Class I","Class II","Class III","Class IV","Class V","Class VI","Class VII","Class VIII","Class IX","Class X"];
+const CLASSES = ["Nursery","KG I","KG II","Class I","Class II","Class III","Class IV","Class V","Class VI","Class VII","Class VIII","Class IX","Class X","Class XI","Class XII"];
 const SECTIONS = ["A","B","C","D"];
 
 interface Assignment { id: string; teacherId: string; teacherName: string; teacherEmployeeId: string; className: string; section: string; academicYear: string; }
@@ -66,7 +66,7 @@ export default function ClassTeacherPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-white">Class Teachers</h1>
           <p className="mt-1 text-sm text-brand-slate">{assignments.length} assignments</p>
@@ -77,8 +77,8 @@ export default function ClassTeacherPage() {
       </div>
 
       {/* Assignments table */}
-      <div className="overflow-hidden rounded-2xl border border-white/8">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-2xl border border-white/8">
+        <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-white/8 bg-white/3">
               {["Teacher", "Employee ID", "Class", "Section", "Year", "Actions"].map(h => (

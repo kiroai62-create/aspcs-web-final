@@ -32,7 +32,7 @@ function AlbumModal({ album, onClose, onSaved }: { album?: Album|null; onClose:(
     const file = e.target.files?.[0]; if (!file) return;
     setUploading(true);
     try { const url = await uploadImage(file,"aspcs/gallery"); setForm(f=>({...f,coverImageUrl:url})); toast.success("Uploaded!"); }
-    catch { toast.error("Upload failed"); } finally { setUploading(false); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Upload failed"); } finally { setUploading(false); }
   };
 
   const handleSave = async () => {
@@ -93,13 +93,13 @@ function AlbumModal({ album, onClose, onSaved }: { album?: Album|null; onClose:(
             </div>
             {form.coverImageUrl&&<img src={form.coverImageUrl} alt="cover" className="mt-2 h-20 w-full rounded-xl object-cover opacity-80"/>}
           </div>
-          <label className="flex cursor-pointer items-center gap-3">
-            <div onClick={()=>setForm(f=>({...f,published:!f.published}))}
+          <button type="button" onClick={()=>setForm(f=>({...f,published:!f.published}))} className="flex cursor-pointer items-center gap-3 text-left">
+            <div 
               className={cn("relative h-5 w-9 rounded-full transition-colors",form.published?"bg-brand-crimson":"bg-white/10")}>
               <div className={cn("absolute top-0 h-5 w-5 rounded-full bg-white shadow transition-transform",form.published?"translate-x-4":"translate-x-0")}/>
             </div>
             <span className="text-sm text-white/70">Publish publicly</span>
-          </label>
+          </button>
         </div>
         <div className="mt-6 flex gap-3">
           <button onClick={onClose} className="flex-1 rounded-xl border border-white/10 py-2.5 text-sm text-brand-slate hover:text-white">Cancel</button>
@@ -126,7 +126,7 @@ export default function AdminGalleryPage() {
   const fetchAlbums = async () => {
     setLoading(true);
     try { setAlbums(toArray<Album>(await api.get<unknown>("/gallery?size=100"))); }
-    catch { toast.error("Failed to load albums"); setAlbums([]); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Failed to load albums"); setAlbums([]); }
     finally { setLoading(false); }
   };
 
@@ -135,7 +135,7 @@ export default function AdminGalleryPage() {
   const openAlbum = async (album: Album) => {
     setActiveAlbum(album); setImgLoading(true);
     try { setImages(toArray<GalleryImage>(await api.get<unknown>(`/gallery/${album.id}/images`))); }
-    catch { toast.error("Failed to load images"); setImages([]); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Failed to load images"); setImages([]); }
     finally { setImgLoading(false); }
   };
 
@@ -151,25 +151,25 @@ export default function AdminGalleryPage() {
       }
       setImages(toArray<GalleryImage>(await api.get<unknown>(`/gallery/${activeAlbum.id}/images`)));
       toast.success(`${files.length} image${files.length>1?"s":""} added!`);
-    } catch { toast.error("Upload failed"); }
+    } catch (err) { toast.error(err instanceof Error ? err.message : "Upload failed"); }
     finally { setUploading(false); e.target.value=""; }
   };
 
   const handleDeleteImage = async (imageId: string) => {
     if (!confirm("Delete this image?")) return;
     try { await api.delete(`/gallery/images/${imageId}`); setImages(imgs=>imgs.filter(i=>i.id!==imageId)); toast.success("Deleted"); }
-    catch { toast.error("Delete failed"); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Delete failed"); }
   };
 
   const handleDeleteAlbum = async (id: string) => {
     if (!confirm("Delete album and all its images?")) return;
     try { await api.delete(`/gallery/${id}`); setAlbums(a=>a.filter(al=>al.id!==id)); toast.success("Deleted"); }
-    catch { toast.error("Delete failed"); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Delete failed"); }
   };
 
   const handleTogglePublish = async (album: Album) => {
     try { await api.patch(`/gallery/${album.id}/publish`,{}); fetchAlbums(); toast.success(album.published?"Unpublished":"Published"); }
-    catch { toast.error("Update failed"); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Update failed"); }
   };
 
   // Image view
@@ -224,7 +224,7 @@ export default function AdminGalleryPage() {
   // Album grid
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Gallery</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">{albums.length} albums · {albums.filter(a=>a.published).length} published</p>
@@ -253,7 +253,7 @@ export default function AdminGalleryPage() {
                 <div className="mb-1 flex items-center justify-between">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-brand-crimson">{album.category}</span>
                   <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-semibold",
-                    album.published?"border-emerald-200 bg-emerald-50 text-emerald-700":"border-gray-200 bg-gray-50 text-gray-600")}>
+                    album.published?"border-emerald-500/30 bg-emerald-500/15 text-emerald-400":"border-white/10 bg-white/5 text-brand-slate")}>
                     {album.published?"Published":"Draft"}
                   </span>
                 </div>

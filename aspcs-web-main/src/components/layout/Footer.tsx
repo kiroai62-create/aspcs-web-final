@@ -79,8 +79,8 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <a href="mailto:info@aspcs.patna.ac.in" className="flex items-center gap-3 font-medium text-white/60 transition-colors hover:text-white">
-                  <Mail size={15} className="shrink-0 text-brand-crimson" />info@aspcs.patna.ac.in
+                <a href="mailto:info@aspcspatna.ac.in" className="flex items-center gap-3 font-medium text-white/60 transition-colors hover:text-white">
+                  <Mail size={15} className="shrink-0 text-brand-crimson" />info@aspcspatna.ac.in
                 </a>
               </li>
             </ul>

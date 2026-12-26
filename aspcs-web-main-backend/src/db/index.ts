@@ -1,47 +1,46 @@
 import Database from "better-sqlite3";
 import fs from "fs";
 import path from "path";
+import { DB_PATH, SEED_DEMO_CONTENT } from "../config";
 import { seedDatabase } from "./seed";
 import { seedAdditionalBlogPosts } from "./additionalBlogSeed";
+import { seedReferenceData } from "./referenceSeed";
 
-const DB_PATH = process.env.DB_PATH || "./data/aspcs.db";
+const dbDir = path.dirname(DB_PATH);
+if (!fs.existsSync(dbDir)) fs.mkdirSync(dbDir, { recursive: true });
 
-const resolvedPath = path.resolve(DB_PATH);
-const dbDir = path.dirname(resolvedPath);
-if (!fs.existsSync(dbDir)) {
-  fs.mkdirSync(dbDir, { recursive: true });
-}
+const isFirstRun = !fs.existsSync(DB_PATH);
 
-const isFirstRun = !fs.existsSync(resolvedPath);
-
-export const db = new Database(resolvedPath);
+export const db = new Database(DB_PATH);
 db.pragma("journal_mode = WAL");
 db.pragma("foreign_keys = ON");
+db.pragma("busy_timeout = 5000");
+
+function columnExists(table: string, column: string): boolean {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+  return cols.some((c) => c.name === column);
+}
 
 function runMigrations() {
-  const schemaPath = path.join(__dirname, "schema.sql");
-  const schema = fs.readFileSync(schemaPath, "utf-8");
+  const schema = fs.readFileSync(path.join(__dirname, "schema.sql"), "utf-8");
   db.exec(schema);
+
+  // Additive column migrations for databases created by older versions.
+  if (!columnExists("admin_users", "teacher_id")) {
+    db.exec("ALTER TABLE admin_users ADD COLUMN teacher_id TEXT REFERENCES teachers(id) ON DELETE SET NULL");
+  }
 }
 
-// Always ensure tables exist (idempotent, uses CREATE TABLE IF NOT EXISTS).
 runMigrations();
 
-// Seed only on first run (fresh DB file) so re-starting the server never
-// duplicates or resets data the admin has already created/edited.
 if (isFirstRun) {
-  console.log(`[db] No existing database found at ${resolvedPath} — creating and seeding...`);
-  seedDatabase(db);
-  console.log("[db] Seed complete.");
+  console.log(`[db] Creating new database at ${DB_PATH}`);
+  seedDatabase(db, { withDemoBlogs: SEED_DEMO_CONTENT });
 } else {
-  console.log(`[db] Using existing database at ${resolvedPath}`);
+  console.log(`[db] Using existing database at ${DB_PATH}`);
 }
 
-// Always (re-)apply the additional blog post seed, on both a brand-new and an
-// already-existing database. This is safe to run every server start: it
-// looks up each post's slug first and skips any that already exist, so it
-// never duplicates posts or touches the original 6 demo posts / 3 admin
-// users seeded above.
-seedAdditionalBlogPosts(db);
+if (SEED_DEMO_CONTENT) seedAdditionalBlogPosts(db);
+seedReferenceData(db);
 
 export default db;

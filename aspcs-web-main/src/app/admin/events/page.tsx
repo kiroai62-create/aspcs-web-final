@@ -45,8 +45,8 @@ function EventModal({ event, onClose, onSaved }: { event?: Event | null; onClose
       const url = await uploadImage(file, "aspcs/events"); // await here ✓
       setForm(f => ({ ...f, imageUrl: url }));             // plain setter ✓
       toast.success("Image uploaded!");
-    } catch {
-      toast.error("Upload failed");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
     }
@@ -144,13 +144,13 @@ function EventModal({ event, onClose, onSaved }: { event?: Event | null; onClose
             {form.imageUrl && <img src={form.imageUrl} alt="preview" className="mt-2 h-24 w-full rounded-lg object-cover opacity-80" />}
           </div>
 
-          <label className="flex cursor-pointer items-center gap-3">
-            <div onClick={() => setForm(f => ({ ...f, isHighlight: !f.isHighlight }))}
-              className={cn("relative h-5 w-9 rounded-full transition-colors", form.isHighlight ? "bg-brand-crimson" : "bg-white/10")}>
+          <button type="button" role="switch" aria-checked={!!(form.isHighlight)} onClick={() => setForm(f => ({ ...f, isHighlight: !f.isHighlight }))} className="flex cursor-pointer items-center gap-3 text-left">
+            <div
+              className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", form.isHighlight ? "bg-brand-crimson" : "bg-white/10")}>
               <div className={cn("absolute top-0 h-5 w-5 rounded-full bg-white shadow transition-transform", form.isHighlight ? "translate-x-4" : "translate-x-0")} />
             </div>
             <span className="text-sm text-white/70">Feature on homepage</span>
-          </label>
+          </button>
         </div>
 
         <div className="mt-6 flex gap-3">
@@ -176,8 +176,8 @@ export default function AdminEventsPage() {
     try {
       const raw = await api.get<unknown>("/events?size=100&sort=startDate,desc");
       setEvents(toArray<Event>(raw));
-    } catch {
-      toast.error("Failed to load events");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to load events");
       setEvents([]);
     } finally {
       setLoading(false);
@@ -189,12 +189,12 @@ export default function AdminEventsPage() {
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this event?")) return;
     try { await api.delete(`/events/${id}`); toast.success("Deleted"); fetchEvents(); }
-    catch { toast.error("Delete failed"); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Delete failed"); }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-white">Events</h1>
           <p className="mt-1 text-sm text-brand-slate">{events.length} events</p>

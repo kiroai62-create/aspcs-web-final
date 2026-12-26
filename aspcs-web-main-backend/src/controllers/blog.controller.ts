@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { z } from "zod";
-import { v4 as uuid } from "uuid";
+import { randomUUID as uuid } from "crypto";
 import db from "../db";
 import { mapBlogRow, BlogRow } from "../db/blogMapper";
 import { ApiError, asyncHandler } from "../middleware/errorHandler";
@@ -8,6 +8,7 @@ import { paginate, sendCreated, sendOk } from "../utils/response";
 import { computeReadingTime } from "../utils/readingTime";
 import { ensureUniqueSlug, slugify } from "../utils/slug";
 import { AuthenticatedRequest } from "../middleware/auth";
+import { cleanHtml, cleanText } from "../utils/http";
 
 const CATEGORIES = [
   "SCHOOL_NEWS",
@@ -132,11 +133,11 @@ export const createBlog = asyncHandler(async (req: AuthenticatedRequest, res: Re
     )`
   ).run({
     id,
-    title: body.title,
+    title: cleanText(body.title),
     slug,
-    excerpt: body.excerpt,
-    content: body.content,
-    html_content: body.content,
+    excerpt: cleanText(body.excerpt),
+    content: cleanHtml(body.content),
+    html_content: cleanHtml(body.content),
     category: body.category,
     author_id: req.user?.id ?? null,
     cover_image: body.coverImage || null,
@@ -188,11 +189,11 @@ export const updateBlog = asyncHandler(async (req: Request, res: Response) => {
      WHERE id = @id`
   ).run({
     id: existing.id,
-    title: body.title,
+    title: cleanText(body.title),
     slug,
-    excerpt: body.excerpt,
-    content: body.content,
-    html_content: body.content,
+    excerpt: cleanText(body.excerpt),
+    content: cleanHtml(body.content),
+    html_content: cleanHtml(body.content),
     category: body.category,
     cover_image: body.coverImage || null,
     tags: JSON.stringify(body.tags ?? []),
@@ -247,8 +248,8 @@ export const patchBlog = asyncHandler(async (req: Request, res: Response) => {
     title: body.title ?? existing.title,
     slug,
     excerpt: body.excerpt ?? existing.excerpt,
-    content,
-    html_content: content,
+    content: cleanHtml(content),
+    html_content: cleanHtml(content),
     category: body.category ?? existing.category,
     cover_image: body.coverImage !== undefined ? body.coverImage || null : existing.cover_image,
     tags: body.tags !== undefined ? JSON.stringify(body.tags) : existing.tags,

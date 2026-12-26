@@ -34,6 +34,7 @@ export interface AdminUserRow {
   updated_at: string;
   last_login: string | null;
   is_active: number;
+  teacher_id?: string | null;
 }
 
 function safeParseArray(json: string | null): string[] {
@@ -106,6 +107,9 @@ export function mapAdminUser(row: AdminUserRow) {
     email: row.email,
     role: row.role,
     avatar: row.avatar ?? undefined,
+    teacherId: row.teacher_id ?? null,
+    active: !!row.is_active,
+    lastLogin: row.last_login ?? undefined,
     createdAt: row.created_at,
   };
 }

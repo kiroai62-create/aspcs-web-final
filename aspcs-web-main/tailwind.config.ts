@@ -68,6 +68,11 @@ const config: Config = {
 
       backdropBlur: { xs: "2px", "4xl": "72px" },
 
+      // Fine-grained opacity steps used across the dark UI (e.g. bg-white/3,
+      // border-white/8). Tailwind's default scale only has multiples of 5, so
+      // without these the classes silently generated no CSS.
+      opacity: { "2": "0.02", "3": "0.03", "4": "0.04", "6": "0.06", "8": "0.08", "96": "0.96", "98": "0.98" },
+
       keyframes: {
         "fade-up":        { "0%": { opacity: "0", transform: "translateY(24px)" },  "100%": { opacity: "1", transform: "translateY(0)" } },
         "fade-in":        { "0%": { opacity: "0" }, "100%": { opacity: "1" } },

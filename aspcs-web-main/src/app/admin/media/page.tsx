@@ -1,17 +1,15 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Upload, Trash2, X, Image as ImageIcon,
   Loader2, CheckCircle2, FolderOpen, Plus
 } from "lucide-react";
 import Image from "next/image";
-import { useAuthStore } from "@/store/authStore";
+import { api, errorMessage, toArray } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
-
-const API = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080/api/v1";
 
 const FOLDERS = [
   { value: "gallery",        label: "Gallery" },
@@ -33,18 +31,29 @@ interface UploadedImage {
 
 export default function AdminMediaPage() {
   const [images, setImages]           = useState<UploadedImage[]>([]);
+  const [loadingList, setLoadingList] = useState(true);
   const [uploading, setUploading]     = useState(false);
   const [dragOver, setDragOver]       = useState(false);
   const [selectedFolder, setFolder]   = useState("gallery");
   const [preview, setPreview]         = useState<UploadedImage | null>(null);
   const [progress, setProgress]       = useState(0);
   const fileInputRef                  = useRef<HTMLInputElement>(null);
-  const token                         = useAuthStore((s) => s.accessToken);
+
+  // ─── Load library for the selected folder ─────────────────────────────
+  useEffect(() => {
+    let cancelled = false;
+    setLoadingList(true);
+    api.get(`/upload/media?type=image&size=200&folder=${encodeURIComponent(selectedFolder)}`)
+      .then((r) => { if (!cancelled) setImages(toArray<UploadedImage>(r)); })
+      .catch((err) => toast.error(errorMessage(err, "Failed to load media")))
+      .finally(() => { if (!cancelled) setLoadingList(false); });
+    return () => { cancelled = true; };
+  }, [selectedFolder]);
 
   // ─── Upload files ──────────────────────────────────────────────────────
   const uploadFiles = useCallback(async (files: FileList | File[]) => {
-    const fileArray = Array.from(files);
-    if (fileArray.length === 0) return;
+    const fileArray = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    if (fileArray.length === 0) { toast.error("Please choose image files (JPG, PNG, WEBP or GIF)"); return; }
 
     setUploading(true);
     setProgress(0);
@@ -53,53 +62,55 @@ export default function AdminMediaPage() {
     let done = 0;
 
     for (const file of fileArray) {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("folder", selectedFolder);
-
       try {
-        const res = await fetch(`${API}/upload/image`, {
-          method:  "POST",
-          headers: { Authorization: `Bearer ${token}` },
-          body:    formData,
-        });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.message ?? "Upload failed");
-
-        uploaded.push({
-          ...json.data,
-          folder:     selectedFolder,
-          uploadedAt: new Date().toISOString(),
-        });
-        done++;
-        setProgress(Math.round((done / fileArray.length) * 100));
+        if (file.size > 10 * 1024 * 1024) throw new Error("larger than 10 MB");
+        const formData = new FormData();
+        formData.append("folder", selectedFolder);
+        formData.append("file", file);
+        const res = await api.upload<{ data: UploadedImage }>("/upload/image", formData);
+        uploaded.push(res.data);
       } catch (err) {
-        toast.error(`Failed to upload ${file.name}`);
+        toast.error(`${file.name}: ${errorMessage(err, "upload failed")}`);
       }
+      done++;
+      setProgress(Math.round((done / fileArray.length) * 100));
     }
 
     setImages((prev) => [...uploaded, ...prev]);
     if (uploaded.length > 0) {
       toast.success(`${uploaded.length} image${uploaded.length > 1 ? "s" : ""} uploaded!`);
     }
+    if (fileInputRef.current) fileInputRef.current.value = "";
     setUploading(false);
     setProgress(0);
-  }, [selectedFolder, token]);
+  }, [selectedFolder]);
 
   // ─── Delete image ──────────────────────────────────────────────────────
   const deleteImage = async (img: UploadedImage) => {
+    if (!confirm("Delete this image permanently? Pages using its URL will show a broken image.")) return;
     try {
-      const res = await fetch(
-        `${API}/upload/image?publicId=${encodeURIComponent(img.publicId)}`,
-        { method: "DELETE", headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (!res.ok) throw new Error("Delete failed");
+      await api.delete(`/upload/media/${encodeURIComponent(img.publicId)}`);
       setImages((prev) => prev.filter((i) => i.publicId !== img.publicId));
       if (preview?.publicId === img.publicId) setPreview(null);
       toast.success("Image deleted");
-    } catch {
-      toast.error("Failed to delete image");
+    } catch (err) {
+      toast.error(errorMessage(err, "Failed to delete image"));
     }
+  };
+
+  // ─── Copy URL ─────────────────────────────────────────────────────────
+  const copyUrl = (url: string) => {
+    const full = url.startsWith("http") ? url : `${window.location.origin}${url}`;
+    navigator.clipboard.writeText(full).then(
+      () => toast.success("URL copied to clipboard!"),
+      () => toast.error("Could not copy. Select the URL and copy it manually."),
+    );
+  };
+
+  const formatBytes = (bytes: number) => {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
   };
 
   // ─── Drag & Drop ──────────────────────────────────────────────────────
@@ -109,22 +120,10 @@ export default function AdminMediaPage() {
     uploadFiles(e.dataTransfer.files);
   };
 
-  // ─── Copy URL ─────────────────────────────────────────────────────────
-  const copyUrl = (url: string) => {
-    navigator.clipboard.writeText(url);
-    toast.success("URL copied to clipboard!");
-  };
-
-  const formatBytes = (bytes: number) => {
-    if (bytes < 1024) return bytes + " B";
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-  };
-
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-white">Media Manager</h1>
           <p className="mt-1 text-sm text-brand-slate">
@@ -212,9 +211,9 @@ export default function AdminMediaPage() {
       </div>
 
       {/* Image Grid */}
-      {images.length > 0 && (
+      {images.length > 0 && !loadingList && (
         <div>
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-white">
               Uploaded Images ({images.length})
             </h2>
@@ -223,7 +222,7 @@ export default function AdminMediaPage() {
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             <AnimatePresence>
               {images.map((img, i) => (
                 <motion.div
@@ -239,6 +238,8 @@ export default function AdminMediaPage() {
                     src={img.thumbnailUrl || img.url}
                     alt="Uploaded"
                     fill
+                    unoptimized
+                    sizes="(max-width: 640px) 50vw, 20vw"
                     className="object-cover transition-transform duration-300 group-hover:scale-105"
                   />
 
@@ -248,7 +249,8 @@ export default function AdminMediaPage() {
                   {/* Delete button */}
                   <button
                     onClick={(e) => { e.stopPropagation(); deleteImage(img); }}
-                    className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-red-500/80 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-red-500"
+                    aria-label="Delete image"
+                    className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-lg bg-red-500/80 text-white transition-opacity hover:bg-red-500 sm:opacity-0 sm:group-hover:opacity-100"
                   >
                     <Trash2 size={13} />
                   </button>
@@ -264,10 +266,14 @@ export default function AdminMediaPage() {
         </div>
       )}
 
-      {images.length === 0 && !uploading && (
+      {loadingList && (
+        <div className="flex justify-center py-16"><Loader2 size={24} className="animate-spin text-brand-crimson" /></div>
+      )}
+
+      {images.length === 0 && !uploading && !loadingList && (
         <div className="py-16 text-center">
           <ImageIcon size={36} className="mx-auto mb-3 text-white/10" />
-          <p className="text-brand-slate">No images uploaded yet</p>
+          <p className="text-brand-slate">No images in this folder yet</p>
         </div>
       )}
 
@@ -294,6 +300,7 @@ export default function AdminMediaPage() {
                   src={preview.url}
                   alt="Preview"
                   fill
+                  unoptimized
                   className="object-contain"
                 />
                 <button

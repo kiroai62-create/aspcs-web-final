@@ -11,12 +11,16 @@ export interface AuthenticatedRequest extends Request {
   };
 }
 
-/** Requires a valid Bearer JWT. Attaches the decoded user to req.user.
- *  Role-based checks are intentionally minimal for now — any valid token
- *  is enough to use the protected blog/admin routes (see README for the
- *  documented simplification); requireRole() below is available for
- *  stricter gating where needed. */
-export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+export const ROLES = ["SUPER_ADMIN", "ADMIN", "EDITOR", "TEACHER"] as const;
+export type Role = (typeof ROLES)[number];
+
+/** Staff who manage the website and school office data. */
+export const STAFF: Role[] = ["SUPER_ADMIN", "ADMIN", "EDITOR"];
+/** Account administrators. */
+export const ADMINS: Role[] = ["SUPER_ADMIN", "ADMIN"];
+
+/** Requires a valid Bearer JWT and attaches the decoded user to req.user. */
+export function requireAuth(req: AuthenticatedRequest, _res: Response, next: NextFunction) {
   const header = req.headers.authorization;
   if (!header || !header.startsWith("Bearer ")) {
     return next(new ApiError(401, "Missing or invalid Authorization header"));
@@ -24,27 +28,23 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
   const token = header.slice("Bearer ".length).trim();
   try {
     const payload = verifyAccessToken(token);
-    req.user = {
-      id: payload.sub,
-      email: payload.email,
-      role: payload.role,
-      name: payload.name,
-    };
+    req.user = { id: payload.sub, email: payload.email, role: payload.role, name: payload.name };
     return next();
-  } catch (err) {
+  } catch {
     return next(new ApiError(401, "Invalid or expired token"));
   }
 }
 
-/** Optional stricter gate: only allow the given roles through.
- *  Not applied anywhere by default yet (kept simple per spec), but ready
- *  to use e.g. requireRole("SUPER_ADMIN", "ADMIN") on user-management routes. */
+/** Only allow the given roles through. Use after requireAuth. */
 export function requireRole(...roles: string[]) {
-  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  return (req: AuthenticatedRequest, _res: Response, next: NextFunction) => {
     if (!req.user) return next(new ApiError(401, "Not authenticated"));
     if (!roles.includes(req.user.role)) {
-      return next(new ApiError(403, "Insufficient permissions"));
+      return next(new ApiError(403, "You do not have permission to perform this action"));
     }
     return next();
   };
 }
+
+/** Auth + role check in one middleware array. */
+export const guard = (...roles: string[]) => [requireAuth, requireRole(...roles)];

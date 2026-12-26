@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,7 +10,7 @@ import { Eye, EyeOff, Loader2, Lock, Mail, GraduationCap } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
-import { mockLogin } from "@/lib/mockAuth";
+import { API_BASE } from "@/lib/config";
 
 const loginSchema = z.object({
   email:    z.string().email("Invalid email"),
@@ -18,56 +18,46 @@ const loginSchema = z.object({
 });
 type LoginForm = z.infer<typeof loginSchema>;
 
-export default function AdminLoginPage() {
+function AdminLoginForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading]           = useState(false);
   const router  = useRouter();
+  const params  = useSearchParams();
   const login   = useAuthStore((s) => s.login);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   const { register, handleSubmit, formState: { errors } } =
     useForm<LoginForm>({ resolver: zodResolver(loginSchema) });
 
+  // Already signed in → skip the form.
+  useEffect(() => {
+    if (isAuthenticated) router.replace(params.get("next") || "/admin/dashboard");
+    if (params.get("expired")) toast.error("Your session expired. Please sign in again.", { id: "expired" });
+  }, [isAuthenticated, params, router]);
+
   const onSubmit = async (data: LoginForm) => {
     setLoading(true);
     try {
-      // Check if backend is available
-      const isBackendAvailable = process.env.NEXT_PUBLIC_API_BASE_URL && 
-                                 process.env.NEXT_PUBLIC_API_BASE_URL !== "https://aspcs-backend-production.up.railway.app/api/v1";
-      
-      let json: any;
-      
-      if (isBackendAvailable) {
-        // Try real backend
-        try {
-          const res = await fetch(
-            `${process.env.NEXT_PUBLIC_API_BASE_URL}/auth/login`,
-            {
-              method:  "POST",
-              headers: { "Content-Type": "application/json" },
-              body:    JSON.stringify(data),
-            }
-          );
-          
-          if (res.headers.get("content-type")?.includes("application/json")) {
-            json = await res.json();
-          } else {
-            throw new Error("Backend not ready");
-          }
-
-          if (!res.ok) throw new Error(json.message || "Login failed");
-        } catch (backendError) {
-          // Backend not ready, use mock
-          console.warn("Backend not available, using mock authentication");
-          json = await mockLogin(data.email, data.password);
-        }
-      } else {
-        // Use mock authentication (Demo mode)
-        json = await mockLogin(data.email, data.password);
+      let res: Response;
+      try {
+        res = await fetch(`${API_BASE}/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+      } catch {
+        throw new Error("Cannot reach the server. Check your internet connection.");
       }
-
-      login(json.data.user, json.data.tokens.accessToken);
-      toast.success(`Welcome back, ${json.data.user.name}!`);
-      router.push(json.data.user.role === "TEACHER" ? "/admin/progress-reports" : "/admin/dashboard");
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.data?.tokens) {
+        throw new Error(json?.message || (res.status >= 500 ? "Server error. Please try again." : "Invalid email or password"));
+      }
+      const { user, tokens } = json.data;
+      login(user, tokens.accessToken, tokens.refreshToken);
+      toast.success(`Welcome back, ${user.name}!`);
+      const next = params.get("next");
+      const home = user.role === "TEACHER" ? "/admin/progress-reports" : "/admin/dashboard";
+      router.replace(next && next.startsWith("/admin") && next !== "/admin/login" ? next : home);
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Invalid email or password");
     } finally {
@@ -76,7 +66,7 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-brand-black px-4">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-brand-black px-4">
       {/* Background */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(107,15,26,0.7),transparent)]" />
       <div
@@ -114,7 +104,9 @@ export default function AdminLoginPage() {
                 <input
                   {...register("email")}
                   type="email"
-                  placeholder="admin@aspcs.edu.in"
+                  autoComplete="username"
+                  autoFocus
+                  placeholder="you@aspcspatna.ac.in"
                   className={cn(
                     "w-full rounded-xl border bg-white/5 py-3 pl-10 pr-4 text-sm text-white placeholder:text-white/20 outline-none transition-all",
                     errors.email
@@ -134,6 +126,7 @@ export default function AdminLoginPage() {
                 <input
                   {...register("password")}
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   placeholder="••••••••"
                   className={cn(
                     "w-full rounded-xl border bg-white/5 py-3 pl-10 pr-11 text-sm text-white placeholder:text-white/20 outline-none transition-all",
@@ -145,6 +138,7 @@ export default function AdminLoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60"
                 >
                   {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -167,24 +161,19 @@ export default function AdminLoginPage() {
             </button>
           </form>
 
-          {/* Demo Credentials */}
-          <div className="mt-6 rounded-xl border border-brand-gold/20 bg-brand-gold/5 p-4">
-            <p className="mb-2 text-xs font-semibold text-brand-gold">Demo Credentials:</p>
-            <div className="space-y-1.5 text-xs text-white/70">
-              <div>
-                <span className="font-medium text-white/90">Super Admin:</span>
-                <div className="mt-0.5 font-mono">admin@aspcs.patna.ac.in</div>
-                <div className="font-mono">ASPCS@2024#Admin</div>
-              </div>
-              <div className="border-t border-white/10 pt-1.5">
-                <span className="font-medium text-white/90">Editor:</span>
-                <div className="mt-0.5 font-mono">editor@aspcs.patna.ac.in</div>
-                <div className="font-mono">Editor@ASPCS2024</div>
-              </div>
-            </div>
-          </div>
+          <p className="mt-6 text-center text-xs text-brand-slate">
+            Forgot your password? Ask your school administrator to reset it from User Management.
+          </p>
         </div>
       </motion.div>
     </div>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-brand-black" />}>
+      <AdminLoginForm />
+    </Suspense>
   );
 }

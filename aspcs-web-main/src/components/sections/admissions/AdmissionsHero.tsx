@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ArrowRight, Phone, Mail } from "lucide-react";
+import { Phone, Mail } from "lucide-react";
 
 export default function AdmissionsHero() {
   return (

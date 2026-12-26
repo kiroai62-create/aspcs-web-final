@@ -1,6 +1,6 @@
 import Database from "better-sqlite3";
 import bcrypt from "bcryptjs";
-import { v4 as uuid } from "uuid";
+import { randomUUID as uuid } from "crypto";
 import { computeReadingTime } from "../utils/readingTime";
 
 interface SeedAdmin {
@@ -17,8 +17,8 @@ const ADMIN_SEED: SeedAdmin[] = [
   {
     id: uuid(),
     name: "Super Admin",
-    email: "admin@aspcs.patna.ac.in",
-    password: "ASPCS@2024#Admin",
+    email: process.env.SEED_ADMIN_EMAIL || "admin@aspcs.patna.ac.in",
+    password: process.env.SEED_ADMIN_PASSWORD || "ASPCS@2024#Admin",
     role: "SUPER_ADMIN",
   },
   {
@@ -133,7 +133,7 @@ function blogSeedData(adminId: string, officeId: string, editorId: string) {
       content: `<h2>Join the ASPCS Family</h2><p>We are excited to announce that admissions are now open for the upcoming academic session 2027-28. ASPCS offers world-class education with a focus on holistic development.</p><h3>Why Choose ASPCS?</h3><ul><li>CBSE affiliated with excellent results</li><li>Experienced and dedicated faculty</li><li>State-of-the-art infrastructure</li><li>Focus on sports and extracurricular activities</li><li>Day, week, and term boarding options</li></ul><p>Apply now and secure your child's future!</p>`,
       category: "ANNOUNCEMENTS",
       authorId: adminId,
-      coverImage: "https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=800",
+      coverImage: "/images/school-building.jpg",
       tags: ["admission", "2027-28", "enrollment", "new students"],
       status: "PUBLISHED",
       featured: false,
@@ -167,11 +167,16 @@ function blogSeedData(adminId: string, officeId: string, editorId: string) {
   ];
 }
 
-export function seedDatabase(db: Database.Database) {
+export function seedDatabase(db: Database.Database, opts: { withDemoBlogs: boolean } = { withDemoBlogs: true }) {
   const insertAdmin = db.prepare(`
     INSERT INTO admin_users (id, name, email, password_hash, role, avatar, created_at, updated_at, last_login, is_active)
-    VALUES (@id, @name, @email, @password_hash, @role, @avatar, @created_at, @updated_at, NULL, 1)
+    VALUES (@id, @name, @email, @password_hash, @role, @avatar, @created_at, @updated_at, NULL, @is_active)
   `);
+
+  // The repository is public, so the demo office/editor passwords are known.
+  // In production they are created disabled (they still own the demo blog
+  // posts); enable them from User Management after resetting their passwords.
+  const prod = process.env.NODE_ENV === "production";
 
   const nowIso = new Date().toISOString();
   const insertManyAdmins = db.transaction((admins: SeedAdmin[]) => {
@@ -185,6 +190,7 @@ export function seedDatabase(db: Database.Database) {
         avatar: null,
         created_at: nowIso,
         updated_at: nowIso,
+        is_active: prod && a.role !== "SUPER_ADMIN" ? 0 : 1,
       });
     }
   });
@@ -233,11 +239,12 @@ export function seedDatabase(db: Database.Database) {
       });
     }
   });
-  insertManyBlogs(posts);
+  if (opts.withDemoBlogs) insertManyBlogs(posts);
 
   console.log(`[seed] Inserted ${ADMIN_SEED.length} admin users and ${posts.length} blog posts.`);
-  console.log("[seed] Demo logins:");
+  console.log("[seed] Admin accounts created:");
   for (const a of ADMIN_SEED) {
-    console.log(`  - ${a.role.padEnd(12)} ${a.email} / ${a.password}`);
+    console.log(`  - ${a.role.padEnd(12)} ${a.email}`);
   }
+  console.log("[seed] Change the default passwords from Admin > User Management after first login.");
 }

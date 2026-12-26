@@ -48,8 +48,8 @@ function NoticeModal({ notice, onClose, onSaved }: {
       const url = await uploadPDF(file, "aspcs/notices");   // await here ✓
       setForm(f => ({ ...f, pdfUrl: url }));                // plain setter ✓
       toast.success("PDF uploaded!");
-    } catch {
-      toast.error("PDF upload failed");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "PDF upload failed");
     } finally {
       setUploadingPdf(false);
     }
@@ -63,8 +63,8 @@ function NoticeModal({ notice, onClose, onSaved }: {
       const url = await uploadImage(file, "aspcs/notices"); // await here ✓
       setForm(f => ({ ...f, imageUrl: url }));              // plain setter ✓
       toast.success("Image uploaded!");
-    } catch {
-      toast.error("Image upload failed");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Image upload failed");
     } finally {
       setUploadingImg(false);
     }
@@ -159,13 +159,13 @@ function NoticeModal({ notice, onClose, onSaved }: {
 
           <div className="flex gap-4">
             {(["important", "published"] as const).map(key => (
-              <label key={key} className="flex cursor-pointer items-center gap-2">
-                <div onClick={() => setForm(f => ({ ...f, [key]: !f[key] }))}
-                  className={cn("relative h-5 w-9 rounded-full transition-colors", form[key] ? "bg-brand-crimson" : "bg-white/10")}>
+              <button type="button" key={key} role="switch" aria-checked={!!(form[key])} onClick={() => setForm(f => ({ ...f, [key]: !f[key] }))} className="flex cursor-pointer items-center gap-2 text-left">
+                <div
+                  className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", form[key] ? "bg-brand-crimson" : "bg-white/10")}>
                   <div className={cn("absolute top-0 h-5 w-5 rounded-full bg-white shadow transition-transform", form[key] ? "translate-x-4" : "translate-x-0")} />
                 </div>
                 <span className="text-xs text-white/70">{key === "important" ? "Mark as Important" : "Publish Now"}</span>
-              </label>
+              </button>
             ))}
           </div>
         </div>
@@ -194,8 +194,8 @@ export default function AdminNoticesPage() {
     try {
       const raw = await api.get<unknown>("/notices?size=100&sort=createdAt,desc");
       setNotices(toArray<Notice>(raw));
-    } catch {
-      toast.error("Failed to load notices");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to load notices");
       setNotices([]);
     } finally {
       setLoading(false);
@@ -207,16 +207,16 @@ export default function AdminNoticesPage() {
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this notice?")) return;
     try { await api.delete(`/notices/${id}`); toast.success("Deleted"); fetchNotices(); }
-    catch { toast.error("Delete failed"); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Delete failed"); }
   };
 
   const togglePublish = async (notice: Notice) => {
     try {
       await api.patch(`/notices/${notice.id}/publish`, { published: !notice.published });
+      toast.success(notice.published ? "Unpublished" : "Published");
       fetchNotices();
-    } catch {
-      try { await api.put(`/notices/${notice.id}`, { ...notice, published: !notice.published }); fetchNotices(); }
-      catch { toast.error("Update failed"); }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Update failed");
     }
   };
 
@@ -226,7 +226,7 @@ export default function AdminNoticesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-white">Notices</h1>
           <p className="mt-1 text-sm text-brand-slate">{notices.length} total · {notices.filter(n => n.published).length} published</p>
@@ -243,8 +243,8 @@ export default function AdminNoticesPage() {
       {loading ? (
         <div className="flex items-center justify-center py-20"><Loader2 size={24} className="animate-spin text-brand-crimson" /></div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-white/8">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-white/8">
+          <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-white/8 bg-white/3">
                 {["Title", "Category", "Status", "Date", ""].map(h => (
@@ -265,7 +265,7 @@ export default function AdminNoticesPage() {
                   </td>
                   <td className="px-4 py-3.5">
                     <span className={cn("rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
-                      n.published ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-gray-200 bg-gray-50 text-gray-600")}>
+                      n.published ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400" : "border-white/10 bg-white/5 text-brand-slate")}>
                       {n.published ? "Published" : "Draft"}
                     </span>
                   </td>

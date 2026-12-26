@@ -4,7 +4,7 @@ import { Loader2, FileText, Mail, MessageCircle, CheckCircle2, XCircle, Sparkles
 import { api, unwrapData, toArray } from "@/lib/api";
 import toast from "react-hot-toast";
 
-const CLASSES = ["Nursery","KG I","KG II","Class I","Class II","Class III","Class IV","Class V","Class VI","Class VII","Class VIII","Class IX","Class X"];
+const CLASSES = ["Nursery","KG I","KG II","Class I","Class II","Class III","Class IV","Class V","Class VI","Class VII","Class VIII","Class IX","Class X","Class XI","Class XII"];
 const SECTIONS = ["A","B","C","D"];
 
 interface Cycle { id: string; name: string; status: string; }
@@ -113,8 +113,8 @@ export default function ReportGenerationPage() {
       </div>
 
       {results && (
-        <div className="overflow-hidden rounded-2xl border border-white/8">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-white/8">
+          <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-white/8 bg-white/3">
                 {["Student", "PDF", "Download", "Email", "WhatsApp", "Error"].map(h => (

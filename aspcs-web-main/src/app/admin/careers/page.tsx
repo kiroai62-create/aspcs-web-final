@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Briefcase, Plus, Pencil, Trash2, Eye, EyeOff, X, Save, Loader2, Users, ChevronRight } from "lucide-react";
+import { Briefcase, Plus, Pencil, Trash2, Eye, EyeOff, X, Save, Loader2, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api, toArray } from "@/lib/api";
 import toast from "react-hot-toast";
@@ -18,11 +18,11 @@ interface Application {
 
 const JOB_TYPES = ["FULL_TIME","PART_TIME","CONTRACT"];
 const APP_STATUS_COLORS: Record<string,string> = {
-  APPLIED:"bg-blue-50 text-blue-700 border-blue-200",
-  SHORTLISTED:"bg-yellow-50 text-yellow-700 border-yellow-200",
-  INTERVIEW:"bg-purple-50 text-purple-700 border-purple-200",
-  SELECTED:"bg-emerald-50 text-emerald-700 border-emerald-200",
-  REJECTED:"bg-red-50 text-red-700 border-red-200",
+  APPLIED:"bg-blue-500/15 text-blue-400 border-blue-500/30",
+  SHORTLISTED:"bg-yellow-500/15 text-yellow-400 border-yellow-500/30",
+  INTERVIEW:"bg-purple-500/15 text-purple-400 border-purple-500/30",
+  SELECTED:"bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+  REJECTED:"bg-red-500/15 text-red-400 border-red-500/30",
 };
 
 function JobModal({ job, onClose, onSaved }: { job?: Job|null; onClose:()=>void; onSaved:()=>void }) {
@@ -105,13 +105,13 @@ function JobModal({ job, onClose, onSaved }: { job?: Job|null; onClose:()=>void;
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white [color-scheme:dark] outline-none"/>
             </div>
           </div>
-          <label className="flex cursor-pointer items-center gap-3">
-            <div onClick={()=>setForm(f=>({...f,active:!f.active}))}
+          <button type="button" onClick={()=>setForm(f=>({...f,active:!f.active}))} className="flex cursor-pointer items-center gap-3 text-left">
+            <div 
               className={cn("relative h-5 w-9 rounded-full transition-colors",form.active?"bg-brand-crimson":"bg-white/10")}>
               <div className={cn("absolute top-0 h-5 w-5 rounded-full bg-white shadow transition-transform",form.active?"translate-x-4":"translate-x-0")}/>
             </div>
             <span className="text-sm text-white/70">Active — visible on public careers page</span>
-          </label>
+          </button>
         </div>
         <div className="mt-5 flex gap-3">
           <button onClick={onClose} className="flex-1 rounded-xl border border-white/10 py-2.5 text-sm text-brand-slate hover:text-white">Cancel</button>
@@ -142,7 +142,7 @@ export default function AdminCareersPage() {
       ]);
       if (jobData.status==="fulfilled") setJobs(toArray<Job>(jobData.value));
       if (appData.status==="fulfilled") setApps(toArray<Application>(appData.value));
-    } catch { toast.error("Failed to load"); }
+    } catch (err) { toast.error(err instanceof Error ? err.message : "Failed to load"); }
     finally { setLoading(false); }
   };
 
@@ -151,22 +151,22 @@ export default function AdminCareersPage() {
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this job listing?")) return;
     try { await api.delete(`/careers/admin/jobs/${id}`); toast.success("Deleted"); fetchAll(); }
-    catch { toast.error("Delete failed"); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Delete failed"); }
   };
 
   const handleToggle = async (job: Job) => {
     try { await api.patch(`/careers/admin/jobs/${job.id}/toggle`,{}); fetchAll(); toast.success(job.active?"Closed":"Reopened"); }
-    catch { toast.error("Update failed"); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Update failed"); }
   };
 
   const handleAppStatus = async (appId: string, status: string) => {
     try { await api.patch(`/careers/admin/applications/${appId}/status?status=${status}`,{}); fetchAll(); }
-    catch { toast.error("Update failed"); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Update failed"); }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Careers</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">{jobs.filter(j=>j.active).length} active positions · {apps.length} applications</p>
@@ -198,7 +198,7 @@ export default function AdminCareersPage() {
                   <Briefcase size={18} className="text-brand-crimson"/>
                 </div>
                 <span className={cn("rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
-                  job.active?"border-emerald-200 bg-emerald-50 text-emerald-700":"border-gray-200 bg-gray-50 text-gray-600")}>
+                  job.active?"border-emerald-500/30 bg-emerald-500/15 text-emerald-400":"border-white/10 bg-white/5 text-brand-slate")}>
                   {job.active?"Active":"Closed"}
                 </span>
               </div>
@@ -221,8 +221,8 @@ export default function AdminCareersPage() {
           {jobs.length===0&&<div className="col-span-full rounded-2xl border border-white/8 py-16 text-center text-[var(--text-muted)]">No job listings yet.</div>}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-white/8">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-white/8">
+          <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-white/8 bg-white/3">
                 {["Applicant","Position","Phone","Applied","Status","Action"].map(h=>(
@@ -242,7 +242,7 @@ export default function AdminCareersPage() {
                   <td className="px-4 py-3.5 text-xs text-[var(--text-muted)]">{a.phone??"-"}</td>
                   <td className="px-4 py-3.5 text-xs text-[var(--text-muted)]">{new Date(a.appliedAt).toLocaleDateString("en-IN")}</td>
                   <td className="px-4 py-3.5">
-                    <span className={cn("rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",APP_STATUS_COLORS[a.status]??"bg-gray-50 text-gray-600 border-gray-200")}>
+                    <span className={cn("rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",APP_STATUS_COLORS[a.status]??"bg-white/5 text-brand-slate border-white/10")}>
                       {a.status}
                     </span>
                   </td>

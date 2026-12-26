@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Users, Bell, FileText, GraduationCap, IndianRupee,
-  ClipboardList, TrendingUp, Clock, CheckCircle, AlertCircle,
+  ClipboardList, TrendingUp, Clock, CheckCircle, AlertCircle, UserSquare2, Inbox,
 } from "lucide-react";
-import { api, toArray, unwrapData } from "@/lib/api";
+import { api, toArray, totalOf, unwrapData } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -83,9 +84,9 @@ function SectionCard({ title, href, children, loading }: {
     >
       <div className="mb-4 flex items-center justify-between px-5 pt-5">
         <h2 className="font-display text-sm font-bold text-[var(--text-primary)]">{title}</h2>
-        <a href={href} className="text-[10px] font-semibold uppercase tracking-wider text-brand-crimson hover:underline">
+        <Link href={href} className="text-[10px] font-semibold uppercase tracking-wider text-brand-crimson hover:underline">
           View all →
-        </a>
+        </Link>
       </div>
 
       <div className="flex-1 px-5 pb-5">
@@ -112,6 +113,9 @@ export default function AdminDashboardPage() {
   const [pendingAdm, setPendingAdm] = useState(0);
   const [todayFees,  setTodayFees]  = useState("₹0");
   const [monthFees,  setMonthFees]  = useState("₹0");
+  const [students,   setStudents]   = useState(0);
+  const [publishedN, setPublishedN] = useState(0);
+  const [newMsgs,    setNewMsgs]    = useState(0);
 
   useEffect(() => {
     const fmt = (n: number) =>
@@ -120,7 +124,7 @@ export default function AdminDashboardPage() {
       : `₹${n ?? 0}`;
 
     const load = async () => {
-      const [tStats, fStats, nData, tcData, admData, admStats] =
+      const [tStats, fStats, nData, tcData, admData, admStats, tcStats, sStats, pubNotices, msgs] =
         await Promise.allSettled([
           api.get("/teachers/stats"),
           api.get("/fees/dashboard"),
@@ -128,28 +132,27 @@ export default function AdminDashboardPage() {
           api.get("/tc?size=5"),
           api.get("/admissions?size=5&sort=submittedAt,desc"),
           api.get("/admissions/stats"),
+          api.get("/tc/stats"),
+          api.get("/students/stats"),
+          api.get("/notices/public?size=1"),
+          api.get("/contact?status=NEW&size=1"),
         ]);
 
-      if (tStats.status   === "fulfilled") {
-        const d = (tStats.value as any)?.data ?? tStats.value as any;
-        setTeachers(d?.total ?? 0);
-      }
-      if (fStats.status   === "fulfilled") {
-        const d = (fStats.value as any)?.data ?? fStats.value as any;
-        setTodayFees(fmt(d?.totalAmountToday     ?? 0));
+      type Stats = Record<string, number>;
+      if (tStats.status === "fulfilled") setTeachers(unwrapData<Stats>(tStats.value)?.active ?? 0);
+      if (fStats.status === "fulfilled") {
+        const d = unwrapData<Stats>(fStats.value);
+        setTodayFees(fmt(d?.totalAmountToday ?? 0));
         setMonthFees(fmt(d?.totalAmountThisMonth ?? 0));
       }
       if (nData.status    === "fulfilled") setNotices(toArray<RecentNotice>(nData.value).slice(0, 5));
-      if (tcData.status   === "fulfilled") {
-        const list = toArray<RecentTc>(tcData.value).slice(0, 5);
-        setTcList(list);
-        setPendingTc(list.filter(t => t.status === "PENDING").length);
-      }
+      if (tcData.status   === "fulfilled") setTcList(toArray<RecentTc>(tcData.value).slice(0, 5));
       if (admData.status  === "fulfilled") setAdmissions(toArray<RecentAdmission>(admData.value).slice(0, 5));
-      if (admStats.status === "fulfilled") {
-        const d = (admStats.value as any)?.data ?? admStats.value as any;
-        setPendingAdm(d?.pending ?? 0);
-      }
+      if (admStats.status === "fulfilled") setPendingAdm(unwrapData<Stats>(admStats.value)?.pending ?? 0);
+      if (tcStats.status  === "fulfilled") setPendingTc(unwrapData<Stats>(tcStats.value)?.pending ?? 0);
+      if (sStats.status   === "fulfilled") setStudents(unwrapData<Stats>(sStats.value)?.total ?? 0);
+      if (pubNotices.status === "fulfilled") setPublishedN(totalOf(pubNotices.value));
+      if (msgs.status     === "fulfilled") setNewMsgs(totalOf(msgs.value));
 
       setLoading(false);
     };
@@ -161,12 +164,14 @@ export default function AdminDashboardPage() {
   });
 
   const statCards = [
-    { label: "Teachers",           value: teachers,  icon: Users,         iconBg: "bg-brand-crimson/80",  delay: 0.05 },
-    { label: "Notices Published",  value: notices.filter(n => n.published).length, icon: Bell, iconBg: "bg-brand-maroon",  delay: 0.10 },
+    { label: "Active Students",    value: students,  icon: UserSquare2,   iconBg: "bg-blue-600/80",       delay: 0.02 },
+    { label: "Active Teachers",    value: teachers,  icon: Users,         iconBg: "bg-brand-crimson/80",  delay: 0.05 },
+    { label: "Live Notices",       value: publishedN, icon: Bell,         iconBg: "bg-brand-maroon",      delay: 0.10 },
     { label: "Pending TC Requests",value: pendingTc, icon: ClipboardList, iconBg: "bg-orange-500/80",     delay: 0.15 },
     { label: "Pending Admissions", value: pendingAdm,icon: GraduationCap, iconBg: "bg-purple-500/80",     delay: 0.20 },
     { label: "Today's Collections",value: todayFees, icon: IndianRupee,   iconBg: "bg-emerald-600/80",    delay: 0.25 },
     { label: "Monthly Collections",value: monthFees, icon: TrendingUp,    iconBg: "bg-teal-600/80",       delay: 0.30 },
+    { label: "New Messages",       value: newMsgs,   icon: Inbox,         iconBg: "bg-sky-600/80",        delay: 0.35 },
   ];
 
   return (
@@ -179,7 +184,7 @@ export default function AdminDashboardPage() {
       </div>
 
       {/* Stat cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {statCards.map(s => (
           <StatCard key={s.label} {...s} loading={loading} />
         ))}
@@ -253,7 +258,7 @@ export default function AdminDashboardPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-[var(--text-primary)]">{a.studentName}</p>
-                    <p className="text-[10px] text-[var(--text-muted)]">Grade {a.gradeApplying}</p>
+                    <p className="text-[10px] text-[var(--text-muted)]">{a.gradeApplying}</p>
                   </div>
                   <span className={cn("shrink-0 text-[10px] font-semibold", STATUS_COLOR[a.status] ?? "text-brand-slate")}>
                     {a.status}

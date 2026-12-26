@@ -7,7 +7,7 @@ interface Message {
   content: string;
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://aspcs-backend-production.up.railway.app/api/v1";
+import { API_BASE } from "@/lib/config";
 
 export default function ChatBot() {
   const [open, setOpen] = useState(false);
@@ -73,7 +73,7 @@ export default function ChatBot() {
       {!open && (
         <button
           onClick={() => setOpen(true)}
-          className="fixed bottom-24 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#C41E3A] to-[#6B0F1A] text-white shadow-2xl transition-transform hover:scale-110 active:scale-95"
+          className="fixed bottom-[5.5rem] right-5 z-50 flex h-14 w-14 sm:bottom-24 sm:right-6 items-center justify-center rounded-full bg-gradient-to-br from-[#C41E3A] to-[#6B0F1A] text-white shadow-2xl transition-transform hover:scale-110 active:scale-95"
           aria-label="Open chat"
         >
           <MessageCircle size={24} />
@@ -82,7 +82,8 @@ export default function ChatBot() {
 
       {/* Chat panel */}
       {open && (
-        <div className="fixed bottom-4 right-4 z-50 flex h-[500px] w-[360px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0D0608] shadow-2xl sm:bottom-6 sm:right-6">
+        <div role="dialog" aria-label="ASPCS chat assistant"
+          className="fixed bottom-4 right-4 z-[60] flex h-[min(520px,calc(100dvh-2rem))] w-[calc(100vw-2rem)] max-w-[380px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0D0608] shadow-2xl sm:bottom-6 sm:right-6">
           {/* Header */}
           <div className="flex items-center justify-between bg-gradient-to-r from-[#6B0F1A] to-[#C41E3A] px-4 py-3">
             <div className="flex items-center gap-2">
@@ -92,7 +93,7 @@ export default function ChatBot() {
                 <p className="text-[10px] text-white/70">Ask me anything</p>
               </div>
             </div>
-            <button onClick={() => setOpen(false)} className="rounded-full p-1 text-white/80 hover:bg-white/10 hover:text-white">
+            <button onClick={() => setOpen(false)} aria-label="Close chat" className="rounded-full p-1 text-white/80 hover:bg-white/10 hover:text-white">
               <X size={18} />
             </button>
           </div>
@@ -100,10 +101,18 @@ export default function ChatBot() {
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3">
             {messages.length === 0 && (
-              <div className="flex flex-col items-center justify-center h-full text-center opacity-60">
+              <div className="flex h-full flex-col items-center justify-center text-center opacity-90">
                 <Bot size={36} className="mb-2 text-[#D4A843]" />
-                <p className="text-sm text-white/70">Hi! I&apos;m the ASPCS AI Assistant.</p>
-                <p className="text-xs text-white/50 mt-1">Ask me about anything — academics, admissions, homework help, or general knowledge.</p>
+                <p className="text-sm text-white/70">Namaste! I&apos;m the ASPCS Assistant.</p>
+                <p className="mt-1 text-xs text-white/50">Ask about admissions, fees, boarding, transport, TC and more.</p>
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  {["Admission process", "Fee details", "Boarding options", "School address"].map((q) => (
+                    <button key={q} onClick={() => setInput(q)}
+                      className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/80 hover:border-[#D4A843] hover:text-[#D4A843]">
+                      {q}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
             {messages.map((msg, i) => (
@@ -115,7 +124,7 @@ export default function ChatBot() {
                       : "rounded-bl-md bg-white/8 text-white/90"
                   }`}
                 >
-                  {msg.content}
+                  <span className="whitespace-pre-line break-words">{msg.content}</span>
                 </div>
               </div>
             ))}
@@ -138,6 +147,8 @@ export default function ChatBot() {
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Type your message..."
+                maxLength={1000}
+                aria-label="Message"
                 disabled={loading}
                 className="flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-[#C41E3A]/50 disabled:opacity-50"
               />

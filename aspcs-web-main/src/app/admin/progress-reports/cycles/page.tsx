@@ -12,9 +12,9 @@ interface Cycle {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  OPEN:     "border-emerald-200 bg-emerald-50 text-emerald-700",
-  CLOSED:   "border-amber-200 bg-amber-50 text-amber-700",
-  ARCHIVED: "border-gray-200 bg-gray-50 text-gray-600",
+  OPEN:     "border-emerald-500/30 bg-emerald-500/15 text-emerald-400",
+  CLOSED:   "border-amber-500/30 bg-amber-500/15 text-amber-400",
+  ARCHIVED: "border-white/10 bg-white/5 text-brand-slate",
 };
 
 function CycleModal({ cycle, onClose, onSaved }: { cycle?: Cycle | null; onClose: () => void; onSaved: () => void }) {
@@ -93,7 +93,7 @@ export default function ReportingCyclesPage() {
   const fetchCycles = async () => {
     setLoading(true);
     try { setCycles(toArray<Cycle>(await api.get("/progress-reports/cycles"))); }
-    catch { toast.error("Failed to load cycles"); setCycles([]); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Failed to load cycles"); setCycles([]); }
     finally { setLoading(false); }
   };
 
@@ -111,7 +111,7 @@ export default function ReportingCyclesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-white">Reporting Cycles</h1>
           <p className="mt-1 text-sm text-brand-slate">{cycles.filter(c => c.status === "OPEN").length} open · {cycles.length} total</p>

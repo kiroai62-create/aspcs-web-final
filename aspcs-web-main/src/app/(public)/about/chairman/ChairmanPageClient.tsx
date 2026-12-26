@@ -151,6 +151,7 @@ function YouTubeModal({ videoId, onClose }: { videoId: string; onClose: () => vo
 /* ─── Message Card (for leaders grid) ───────────────────────────────────── */
 function LeaderCard({ leader }: { leader: typeof LEADERS[0] }) {
   const [expanded, setExpanded] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
   const paragraphs = leader.message.trim().split("\n\n").filter(Boolean);
 
   return (
@@ -162,13 +163,23 @@ function LeaderCard({ leader }: { leader: typeof LEADERS[0] }) {
     >
       {/* Photo + Name header */}
       <div className="relative h-56 overflow-hidden bg-gradient-to-br from-brand-maroon/40 to-brand-black">
-        <Image
-          src={leader.image}
-          alt={leader.name}
-          fill
-          className="object-cover object-top opacity-80"
-          onError={() => {}}
-        />
+        {imgFailed ? (
+          // Photo not uploaded yet: show a monogram instead of a broken image.
+          <div className="absolute inset-0 flex items-center justify-center pb-10">
+            <span className="flex h-24 w-24 items-center justify-center rounded-full border border-brand-gold/40 bg-brand-black/40 font-display text-4xl font-black text-brand-gold">
+              {leader.name.replace(/^(Sh|Mr|Mrs|Dr|Ms)\.?\s+/i, "").charAt(0)}
+            </span>
+          </div>
+        ) : (
+          <Image
+            src={leader.image}
+            alt={leader.name}
+            fill
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className="object-cover object-top opacity-80"
+            onError={() => setImgFailed(true)}
+          />
+        )}
         {/* Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-brand-black via-brand-black/40 to-transparent" />
 

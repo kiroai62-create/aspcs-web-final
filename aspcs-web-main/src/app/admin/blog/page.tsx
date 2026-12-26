@@ -18,7 +18,7 @@ import {
   Search,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { api, toArray, uploadImage } from "@/lib/api";
+import { api, errorMessage, toArray, uploadImage } from "@/lib/api";
 import toast from "react-hot-toast";
 import RichTextEditor from "@/components/admin/RichTextEditor";
 import type { BlogPost, BlogCategory, BlogStatus } from "@/types";
@@ -82,8 +82,8 @@ function BlogModal({
       const url = await uploadImage(file, "aspcs/blog");
       setForm((f) => ({ ...f, coverImage: url }));
       toast.success("Cover image uploaded!");
-    } catch {
-      toast.error("Image upload failed");
+    } catch (err) {
+      toast.error(errorMessage(err, "Image upload failed"));
     } finally {
       setUploadingImg(false);
     }
@@ -102,7 +102,7 @@ function BlogModal({
       toast.error("Excerpt is required");
       return;
     }
-    if (!form.content.trim()) {
+    if (!form.content.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim() && !/<img/i.test(form.content)) {
       toast.error("Content is required");
       return;
     }
@@ -326,9 +326,9 @@ function BlogModal({
 
             {/* Featured Toggle */}
             <div className="flex items-center gap-3">
-              <label className="flex cursor-pointer items-center gap-2">
+              <button type="button" onClick={() => setForm((f) => ({ ...f, featured: !f.featured }))} className="flex cursor-pointer items-center gap-2 text-left">
                 <div
-                  onClick={() => setForm((f) => ({ ...f, featured: !f.featured }))}
+                  
                   className={cn(
                     "relative h-5 w-9 rounded-full transition-colors",
                     form.featured ? "bg-brand-crimson" : "bg-white/10"
@@ -344,7 +344,7 @@ function BlogModal({
                 <span className="flex items-center gap-1.5 text-xs text-white/70">
                   <Star size={12} /> Mark as Featured
                 </span>
-              </label>
+              </button>
             </div>
           </div>
         </div>
@@ -383,19 +383,10 @@ export default function AdminBlogPage() {
   const fetchBlogs = async () => {
     setLoading(true);
     try {
-      // Try real API first
-      try {
-        const raw = await api.get<unknown>("/blog?size=100&sort=createdAt,desc");
-        setBlogs(toArray<BlogPost>(raw));
-      } catch (apiError) {
-        // Fallback to mock data
-        console.warn("API not available, using mock data");
-        const { getMockBlogs } = await import("@/lib/mockBlogData");
-        const mockData = getMockBlogs({ size: 100 });
-        setBlogs(mockData.content as BlogPost[]);
-      }
+      const raw = await api.get<unknown>("/blog?size=100&sort=createdAt,desc");
+      setBlogs(toArray<BlogPost>(raw));
     } catch (err) {
-      toast.error("Failed to load blogs");
+      toast.error(errorMessage(err, "Failed to load blog posts"));
       setBlogs([]);
     } finally {
       setLoading(false);
@@ -407,13 +398,13 @@ export default function AdminBlogPage() {
   }, []);
 
   const handleDelete = async (id: string) => {
-    if (!confirm("Delete this blog post?")) return;
+    if (!confirm("Delete this blog post permanently?")) return;
     try {
       await api.delete(`/blog/${id}`);
       toast.success("Deleted");
       fetchBlogs();
-    } catch {
-      toast.error("Delete failed");
+    } catch (err) {
+      toast.error(errorMessage(err, "Delete failed"));
     }
   };
 
@@ -421,10 +412,10 @@ export default function AdminBlogPage() {
     try {
       const newStatus = blog.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED";
       await api.patch(`/blog/${blog.id}`, { status: newStatus });
-      toast.success(`Blog ${newStatus.toLowerCase()}`);
+      toast.success(newStatus === "PUBLISHED" ? "Published" : "Moved to drafts");
       fetchBlogs();
-    } catch {
-      toast.error("Update failed");
+    } catch (err) {
+      toast.error(errorMessage(err, "Update failed"));
     }
   };
 
@@ -445,7 +436,7 @@ export default function AdminBlogPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-white">Blog Management</h1>
           <p className="mt-1 text-sm text-brand-slate">
@@ -464,7 +455,7 @@ export default function AdminBlogPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-white/8 bg-white/3 p-4">
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-brand-crimson/20 p-2.5">
@@ -554,8 +545,8 @@ export default function AdminBlogPage() {
           <Loader2 size={24} className="animate-spin text-brand-crimson" />
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-white/8">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-white/8">
+          <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-white/8 bg-white/3">
                 {["Title", "Category", "Status", "Views", "Date", ""].map((h) => (
@@ -577,7 +568,7 @@ export default function AdminBlogPage() {
                   transition={{ delay: i * 0.02 }}
                   className="border-b border-white/5 hover:bg-white/3"
                 >
-                  <td className="px-4 py-3.5">
+                  <td className="min-w-[240px] px-4 py-3.5">
                     <div className="flex items-center gap-3">
                       {b.coverImage && (
                         <img
@@ -607,10 +598,10 @@ export default function AdminBlogPage() {
                       className={cn(
                         "rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
                         b.status === "PUBLISHED"
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                          ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-400"
                           : b.status === "DRAFT"
-                            ? "border-yellow-200 bg-yellow-50 text-yellow-700"
-                            : "border-gray-200 bg-gray-50 text-gray-600"
+                            ? "border-yellow-500/30 bg-yellow-500/15 text-yellow-400"
+                            : "border-white/10 bg-white/5 text-brand-slate"
                       )}
                     >
                       {b.status}

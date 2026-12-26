@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollText, Search, CheckCircle2, XCircle, Loader2, User, Hash, GraduationCap, CalendarDays, Shield } from "lucide-react";
 
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://aspcs-backend-production.up.railway.app/api/v1";
+import { API_BASE as BASE } from "@/lib/config";
 
 interface TCResult {
   tcNumber:     string;
@@ -32,7 +32,7 @@ export default function TCVerificationSection() {
     setResult(null);
 
     try {
-      const res = await fetch(`${BASE}/tc/verify?tcNumber=${encodeURIComponent(tcNumber.trim())}&dateOfBirth=${dob}`);
+      const res = await fetch(`${BASE}/tc/verify?tcNumber=${encodeURIComponent(tcNumber.trim())}&dateOfBirth=${encodeURIComponent(dob)}`);
       const json = await res.json();
 
       if (!res.ok) {

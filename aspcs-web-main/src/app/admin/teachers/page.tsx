@@ -15,10 +15,10 @@ interface Teacher {
 const DESIGNATIONS = ["PGT","TGT","PRT","OTHER"];
 const DEPARTMENTS  = ["Administration","English","Hindi","Mathematics","Science","Social Science","Computer Science","Physical Education","Sanskrit","Primary","Arts"];
 const DESIG_COLORS: Record<string,string> = {
-  PGT:"bg-violet-50 text-violet-700 border-violet-200",
-  TGT:"bg-blue-50 text-blue-700 border-blue-200",
-  PRT:"bg-emerald-50 text-emerald-700 border-emerald-200",
-  OTHER:"bg-gray-50 text-gray-600 border-gray-200",
+  PGT:"bg-violet-500/15 text-violet-400 border-violet-500/30",
+  TGT:"bg-blue-500/15 text-blue-400 border-blue-500/30",
+  PRT:"bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+  OTHER:"bg-white/5 text-brand-slate border-white/10",
 };
 
 function TeacherModal({ teacher, onClose, onSaved }: { teacher?: Teacher|null; onClose:()=>void; onSaved:()=>void }) {
@@ -128,7 +128,7 @@ export default function AdminTeachersPage() {
       if (search) q.set("search",search);
       if (dept)   q.set("department",dept);
       setTeachers(toArray<Teacher>(await api.get(`/teachers?${q}`)));
-    } catch { toast.error("Failed to load teachers"); setTeachers([]); }
+    } catch (err) { toast.error(err instanceof Error ? err.message : "Failed to load teachers"); setTeachers([]); }
     finally { setLoading(false); }
   };
 
@@ -137,12 +137,12 @@ export default function AdminTeachersPage() {
   const handleDelete = async (id: string) => {
     if (!confirm("Delete this teacher?")) return;
     try { await api.delete(`/teachers/${id}`); toast.success("Deleted"); fetchTeachers(); }
-    catch { toast.error("Delete failed"); }
+    catch (err) { toast.error(err instanceof Error ? err.message : "Delete failed"); }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Teachers</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">{teachers.filter(t=>t.active).length} active · {teachers.length} total</p>
@@ -179,8 +179,8 @@ export default function AdminTeachersPage() {
       {loading?(
         <div className="flex items-center justify-center py-20"><Loader2 size={24} className="animate-spin text-brand-crimson"/></div>
       ):(
-        <div className="overflow-hidden rounded-2xl border border-white/8">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-white/8">
+          <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-white/8 bg-white/3">
                 {["Teacher","Employee ID","Designation","Department","Contact","Status",""].map(h=>(
@@ -202,7 +202,7 @@ export default function AdminTeachersPage() {
                   </td>
                   <td className="px-4 py-3.5 font-mono text-xs text-[var(--text-muted)]">{t.employeeId}</td>
                   <td className="px-4 py-3.5">
-                    {t.designation&&<span className={cn("rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",DESIG_COLORS[t.designation]??"bg-gray-50 text-gray-600 border-gray-200")}>{t.designation}</span>}
+                    {t.designation&&<span className={cn("rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",DESIG_COLORS[t.designation]??"bg-white/5 text-brand-slate border-white/10")}>{t.designation}</span>}
                   </td>
                   <td className="px-4 py-3.5 text-[var(--text-muted)]">{t.department??"-"}</td>
                   <td className="px-4 py-3.5">
@@ -211,7 +211,7 @@ export default function AdminTeachersPage() {
                   </td>
                   <td className="px-4 py-3.5">
                     <span className={cn("rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
-                      t.active?"border-emerald-200 bg-emerald-50 text-emerald-700":"border-gray-200 bg-gray-50 text-gray-600")}>
+                      t.active?"border-emerald-500/30 bg-emerald-500/15 text-emerald-400":"border-white/10 bg-white/5 text-brand-slate")}>
                       {t.active?"Active":"Inactive"}
                     </span>
                   </td>

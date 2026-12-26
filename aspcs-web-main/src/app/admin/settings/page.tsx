@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Save, Loader2, Lock, User, Bell } from "lucide-react";
-import { useAuthStore } from "@/store/authStore";
+import { Save, Loader2, Lock, User, Server, CheckCircle2, XCircle } from "lucide-react";
+import { useAuthStore, type AdminUser } from "@/store/authStore";
+import { api, errorMessage, unwrapData } from "@/lib/api";
 import toast from "react-hot-toast";
 
 export default function AdminSettingsPage() {
@@ -16,11 +17,30 @@ export default function AdminSettingsPage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPwd, setSavingPwd]     = useState(false);
 
+  const setUser = useAuthStore((s) => s.setUser);
+  const [channels, setChannels] = useState<{ email: boolean; whatsapp: boolean } | null>(null);
+  const [apiOk, setApiOk] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    api.get("/progress-reports/channels")
+      .then((r) => { setChannels(unwrapData(r)); setApiOk(true); })
+      .catch(() => setApiOk(false));
+  }, []);
+
   const handleSaveProfile = async () => {
+    if (name.trim().length < 2) { toast.error("Name must be at least 2 characters"); return; }
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { toast.error("Enter a valid email"); return; }
     setSavingProfile(true);
-    await new Promise((r) => setTimeout(r, 800));
-    toast.success("Profile updated successfully");
-    setSavingProfile(false);
+    try {
+      const res = await api.put("/auth/me", { name: name.trim(), email: email.trim() });
+      const updated = unwrapData<AdminUser>(res);
+      if (updated) setUser({ ...user!, ...updated });
+      toast.success("Profile updated");
+    } catch (err) {
+      toast.error(errorMessage(err, "Update failed"));
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   const handleChangePassword = async () => {
@@ -37,10 +57,15 @@ export default function AdminSettingsPage() {
       return;
     }
     setSavingPwd(true);
-    await new Promise((r) => setTimeout(r, 800));
-    toast.success("Password changed successfully");
-    setCurrentPwd(""); setNewPwd(""); setConfirmPwd("");
-    setSavingPwd(false);
+    try {
+      await api.post("/auth/change-password", { currentPassword: currentPwd, newPassword: newPwd });
+      toast.success("Password changed successfully");
+      setCurrentPwd(""); setNewPwd(""); setConfirmPwd("");
+    } catch (err) {
+      toast.error(errorMessage(err, "Could not change password"));
+    } finally {
+      setSavingPwd(false);
+    }
   };
 
   return (
@@ -138,7 +163,7 @@ export default function AdminSettingsPage() {
         </button>
       </motion.div>
 
-      {/* Notifications */}
+      {/* System status */}
       <motion.div
         initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
@@ -146,26 +171,24 @@ export default function AdminSettingsPage() {
       >
         <div className="mb-5 flex items-center gap-3">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-500/15">
-            <Bell size={16} className="text-blue-400" />
+            <Server size={16} className="text-blue-400" />
           </div>
-          <h2 className="font-semibold text-white">Notifications</h2>
+          <h2 className="font-semibold text-white">System Status</h2>
         </div>
-
         <div className="space-y-3">
           {[
-            { label: "New admission enquiry",     desc: "Get notified when a new inquiry is submitted" },
-            { label: "Notice published",          desc: "Notify when a notice goes live" },
-            { label: "Weekly summary",            desc: "Receive a weekly report every Monday" },
-          ].map((item, i) => (
-            <div key={i} className="flex items-start justify-between gap-4 rounded-xl bg-white/3 px-4 py-3">
-              <div>
+            { label: "Backend API", ok: apiOk, desc: "Database, uploads and all admin features" },
+            { label: "Email delivery", ok: channels?.email ?? (apiOk === false ? false : null), desc: "Progress reports to parents. Configure SMTP_* variables on the backend." },
+            { label: "WhatsApp notifications", ok: channels?.whatsapp ?? (apiOk === false ? false : null), desc: "Configure WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID on the backend." },
+          ].map((item) => (
+            <div key={item.label} className="flex items-start justify-between gap-4 rounded-xl bg-white/3 px-4 py-3">
+              <div className="min-w-0">
                 <p className="text-sm font-medium text-white">{item.label}</p>
                 <p className="text-xs text-brand-slate">{item.desc}</p>
               </div>
-              <div className="relative mt-0.5 h-6 w-11 cursor-pointer rounded-full bg-brand-crimson"
-                onClick={() => toast("Notification settings saved")}>
-                <div className="absolute right-1 top-1 h-4 w-4 rounded-full bg-white shadow" />
-              </div>
+              {item.ok === null ? <Loader2 size={16} className="mt-0.5 shrink-0 animate-spin text-brand-slate" />
+                : item.ok ? <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-400"><CheckCircle2 size={15} /> Active</span>
+                : <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-amber-400"><XCircle size={15} /> Not set up</span>}
             </div>
           ))}
         </div>

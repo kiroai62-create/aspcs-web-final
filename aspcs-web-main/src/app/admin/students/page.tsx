@@ -9,11 +9,13 @@ import toast from "react-hot-toast";
 
 interface Student {
   id: string; admissionNo: string; fullName: string; currentClass: string;
-  section?: string; gender?: string; fatherName?: string; motherName?: string;
-  guardianPhone: string; status: string; photoUrl?: string; createdAt: string;
+  section?: string; rollNo?: string; gender?: string; dateOfBirth?: string; category?: string;
+  fatherName?: string; motherName?: string; guardianPhone: string; guardianEmail?: string; address?: string;
+  status: string; photoUrl?: string; createdAt: string;
 }
+const STATUSES = ["ACTIVE","INACTIVE","LEFT","PASSED_OUT"];
 
-const CLASSES   = ["Nursery","KG I","KG II","Class I","Class II","Class III","Class IV","Class V","Class VI","Class VII","Class VIII","Class IX","Class X"];
+const CLASSES   = ["Nursery","KG I","KG II","Class I","Class II","Class III","Class IV","Class V","Class VI","Class VII","Class VIII","Class IX","Class X","Class XI","Class XII"];
 const GENDERS   = ["Male","Female","Other"];
 const CATEGORIES= ["GEN","OBC","SC","ST"];
 const SECTIONS  = ["A","B","C","D"];
@@ -24,7 +26,9 @@ function StudentModal({ student, onClose, onSaved }: { student?: Student|null; o
     currentClass: student?.currentClass??"", section: student?.section??"A",
     gender: student?.gender??"Male", fatherName: student?.fatherName??"",
     motherName: student?.motherName??"", guardianPhone: student?.guardianPhone??"",
-    category:"GEN", address:"",
+    category: student?.category??"GEN", address: student?.address??"",
+    rollNo: student?.rollNo??"", dateOfBirth: student?.dateOfBirth??"", guardianEmail: student?.guardianEmail??"",
+    status: student?.status??"ACTIVE",
   });
   const [saving, setSaving] = useState(false);
 
@@ -68,7 +72,31 @@ function StudentModal({ student, onClose, onSaved }: { student?: Student|null; o
             <input value={form.fullName} onChange={e=>setForm({...form,fullName:e.target.value})}
               className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none focus:border-brand-crimson/50"/>
           </div>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-white/70">Roll No</label>
+              <input value={form.rollNo} onChange={e=>setForm({...form,rollNo:e.target.value})}
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none focus:border-brand-crimson/50"/>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-white/70">Date of Birth</label>
+              <input type="date" value={form.dateOfBirth} onChange={e=>setForm({...form,dateOfBirth:e.target.value})}
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white [color-scheme:dark] outline-none"/>
+            </div>
+            <div className="col-span-2 sm:col-span-1">
+              <label className="mb-1 block text-xs font-medium text-white/70">Status</label>
+              <select data-theme="dark-select" value={form.status} onChange={e=>setForm({...form,status:e.target.value})}
+                className="w-full rounded-xl border border-white/10 bg-brand-black px-3 py-2.5 text-sm text-white outline-none">
+                {STATUSES.map(st=><option key={st} value={st}>{st.replace("_"," ")}</option>)}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-white/70">Guardian Email <span className="text-white/40">(progress reports are emailed here)</span></label>
+            <input type="email" value={form.guardianEmail} onChange={e=>setForm({...form,guardianEmail:e.target.value})}
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white outline-none focus:border-brand-crimson/50"/>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-white/70">Class <span className="text-brand-gold">*</span></label>
               <select data-theme="dark-select" value={form.currentClass} onChange={e=>setForm({...form,currentClass:e.target.value})}
@@ -146,21 +174,24 @@ export default function AdminStudentsPage() {
       if (search) q.set("search",search);
       if (cls)    q.set("cls",cls);
       setStudents(toArray<Student>(await api.get(`/students?${q}`)));
-    } catch { toast.error("Failed to load students"); setStudents([]); }
+    } catch (err) { toast.error(err instanceof Error ? err.message : "Failed to load students"); setStudents([]); }
     finally { setLoading(false); }
   };
 
-  useEffect(()=>{ fetchStudents(); },[search,cls]);
+  useEffect(()=>{ const t = setTimeout(fetchStudents, 250); return () => clearTimeout(t); },[search,cls]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleDelete = async (id: string) => {
     if (!confirm("Remove this student?")) return;
-    try { await api.delete(`/students/${id}`); toast.success("Removed"); fetchStudents(); }
-    catch { toast.error("Delete failed"); }
+    try {
+      const res = await api.delete<{ message?: string }>(`/students/${id}`);
+      toast.success(res?.message ?? "Removed");
+      fetchStudents();
+    } catch (err) { toast.error(err instanceof Error ? err.message : "Delete failed"); }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Students</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">{students.length} enrolled</p>
@@ -192,8 +223,8 @@ export default function AdminStudentsPage() {
       {loading?(
         <div className="flex items-center justify-center py-20"><Loader2 size={24} className="animate-spin text-brand-crimson"/></div>
       ):(
-        <div className="overflow-hidden rounded-2xl border border-white/8">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-white/8">
+          <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-white/8 bg-white/3">
                 {["Student","Admission No","Class","Guardian","Status",""].map(h=>(
@@ -225,7 +256,7 @@ export default function AdminStudentsPage() {
                   </td>
                   <td className="px-4 py-3.5">
                     <span className={cn("rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
-                      s.status==="ACTIVE"?"border-emerald-200 bg-emerald-50 text-emerald-700":"border-gray-200 bg-gray-50 text-gray-600")}>
+                      s.status==="ACTIVE"?"border-emerald-500/30 bg-emerald-500/15 text-emerald-400":"border-white/10 bg-white/5 text-brand-slate")}>
                       {s.status}
                     </span>
                   </td>

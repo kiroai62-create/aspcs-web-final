@@ -13,9 +13,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router   = useRouter();
   const pathname = usePathname();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const role = useAuthStore((s) => s.user?.role);
+  const user = useAuthStore((s) => s.user);
+  const role = user?.role;
 
   useEffect(() => { setMounted(true); }, []);
+  useEffect(() => { setSidebarOpen(false); }, [pathname]);
 
   useEffect(() => {
     if (mounted && !isAuthenticated && pathname !== "/admin/login") {
@@ -38,21 +40,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [mounted, isAuthenticated, role, pathname, router]);
 
   // Show login page without layout
-  if (pathname === "/admin/login") return <>{children}</>;
+  if (pathname === "/admin/login") return <div className="dark">{children}</div>;
 
   if (!mounted || !isAuthenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-brand-black">
+      <div className="dark flex min-h-screen items-center justify-center bg-brand-black">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-brand-crimson border-t-transparent" />
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-brand-black">
+    // `dark` switches the shared CSS variables (cards, inputs, text) to the dark
+    // palette, so every admin page renders light text on the dark background.
+    <div className="dark flex h-[100dvh] overflow-hidden bg-brand-black text-[var(--text-primary)]">
 
       {/* Desktop Sidebar */}
-      <div className="hidden w-60 shrink-0 lg:block">
+      <div className="hidden w-64 shrink-0 lg:block">
         <AdminSidebar />
       </div>
 
@@ -72,7 +76,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
               transition={{ duration: 0.25, ease: "easeOut" }}
-              className="fixed inset-y-0 left-0 z-50 w-60 lg:hidden"
+              className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] lg:hidden"
             >
               <AdminSidebar onClose={() => setSidebarOpen(false)} />
             </motion.div>
@@ -81,16 +85,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </AnimatePresence>
 
       {/* Main content */}
-      <div className="flex flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Top bar */}
-        <header className="flex h-16 shrink-0 items-center justify-between border-b border-brand-crimson/15 bg-brand-black px-6">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-brand-crimson/15 bg-brand-black px-4 sm:px-6">
           <button
             onClick={() => setSidebarOpen(true)}
+            aria-label="Open menu"
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 text-brand-slate hover:text-white lg:hidden"
           >
             <Menu size={17} />
           </button>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex min-w-0 items-center gap-3">
+            <span className="hidden truncate text-xs text-brand-slate sm:block">
+              {user?.name} · {user?.role?.replace("_", " ")}
+            </span>
             <a
               href="/"
               target="_blank"
@@ -103,8 +111,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </header>
 
         {/* Page content */}
-        <main className="flex-1 overflow-y-auto p-6">
-          {children}
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6">
+          <div className="mx-auto w-full max-w-7xl">{children}</div>
         </main>
       </div>
     </div>

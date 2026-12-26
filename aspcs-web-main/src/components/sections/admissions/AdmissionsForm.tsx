@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import toast from "react-hot-toast";
+import { postPublic } from "@/lib/publicApi";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion } from "framer-motion";
-import { Send, CheckCircle2, Loader2, User, Mail, Phone, BookOpen, Calendar, School, MessageSquare } from "lucide-react";
+import { Send, CheckCircle2, Loader2, User, Mail, Phone, BookOpen, School, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // ─── Zod Schema ──────────────────────────────────────────────────────────────
@@ -17,12 +19,13 @@ const admissionSchema = z.object({
   parentEmail:    z.string().email("Please enter a valid email address"),
   parentPhone:    z.string()
     .min(10, "Phone number must be at least 10 digits")
-    .max(13, "Phone number too long")
-    .regex(/^[+\d\s-]+$/, "Invalid phone number format"),
+    .max(16, "Phone number too long")
+    .regex(/^[+\d\s-]+$/, "Invalid phone number format")
+    .refine((v) => v.replace(/\D/g, "").length >= 10, "Phone number must have at least 10 digits"),
   address:        z.string().optional(),
   previousSchool: z.string().optional(),
   message:        z.string().optional(),
-  boardingPreference: z.enum(["Day Boarding", "Week Boarding", "Term Boarding", "Not sure yet"]).optional(),
+  boardingPreference: z.enum(["", "Day Boarding", "Week Boarding", "Term Boarding", "Not sure yet"]).optional(),
 });
 
 type AdmissionFormData = z.infer<typeof admissionSchema>;
@@ -80,16 +83,15 @@ export default function AdmissionsForm() {
   const onSubmit = async (data: AdmissionFormData) => {
     setSubmitting(true);
     try {
-      // TODO: Replace with actual API call:
-      // await admissionsService.submit(data);
-
-      // Simulated delay for now
-      await new Promise((res) => setTimeout(res, 1500));
-      console.log("Admission form data:", data);
+      const { boardingPreference, message, ...rest } = data;
+      const note = [boardingPreference && `Boarding preference: ${boardingPreference}`, message]
+        .filter(Boolean)
+        .join("\n");
+      await postPublic("/admissions/inquiries", { ...rest, message: note || undefined });
       setSubmitted(true);
       reset();
     } catch (error) {
-      console.error("Submission error:", error);
+      toast.error(error instanceof Error ? error.message : "Submission failed. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -210,6 +212,7 @@ export default function AdmissionsForm() {
                     <div className="relative">
                       <BookOpen size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-white/30" />
                       <select
+                        data-theme="dark-select"
                         {...register("gradeApplying")}
                         className={cn(
                           "input-field bg-white/5 pl-10 text-white",
@@ -218,7 +221,7 @@ export default function AdmissionsForm() {
                       >
                         <option value="" className="bg-brand-black">Select grade...</option>
                         {grades.map((g) => (
-                          <option key={g} value={g.replace(" ", "_").toUpperCase()} className="bg-brand-black">
+                          <option key={g} value={g} className="bg-brand-black">
                             {g}
                           </option>
                         ))}
@@ -253,7 +256,7 @@ export default function AdmissionsForm() {
 
                 <div className="grid gap-5 sm:grid-cols-2">
                   <Field label="Preferred Boarding Option">
-                    <select {...register("boardingPreference")} className="input-field bg-white/5 text-white">
+                    <select data-theme="dark-select" {...register("boardingPreference")} className="input-field bg-white/5 text-white">
                       <option value="" className="bg-[#17131b]">Select boarding preference</option>
                       <option value="Day Boarding" className="bg-[#17131b]">Day Boarding</option>
                       <option value="Week Boarding" className="bg-[#17131b]">Week Boarding</option>

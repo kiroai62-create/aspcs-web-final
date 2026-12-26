@@ -5,10 +5,10 @@ import { Plus, Search, Pencil, Trash2, X, Save, Loader2, KeyRound, Shield } from
 import { api, toArray } from "@/lib/api";
 import toast from "react-hot-toast";
 
-const ROLES = ["SUPER_ADMIN", "ADMIN", "EDITOR", "TEACHER", "STUDENT"];
+const ROLES = ["SUPER_ADMIN", "ADMIN", "EDITOR", "TEACHER"];
 const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: "Super Admin", ADMIN: "Admin", EDITOR: "Editor",
-  TEACHER: "Teacher", STUDENT: "Student",
+  TEACHER: "Teacher",
 };
 const ROLE_COLORS: Record<string, string> = {
   SUPER_ADMIN: "bg-brand-crimson/20 text-red-300",
@@ -20,8 +20,9 @@ const ROLE_COLORS: Record<string, string> = {
 
 interface User {
   id: string; name: string; email: string; role: string;
-  teacherId?: string; createdAt?: string;
+  teacherId?: string | null; active?: boolean; lastLogin?: string; createdAt?: string;
 }
+interface TeacherOption { id: string; fullName: string; employeeId: string; }
 
 export default function UserManagementPage() {
   const [users, setUsers] = useState<User[]>([]);
@@ -31,7 +32,8 @@ export default function UserManagementPage() {
 
   const [modal, setModal] = useState(false);
   const [editUser, setEditUser] = useState<User | null>(null);
-  const [form, setForm] = useState({ name: "", email: "", password: "", role: "EDITOR" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", role: "EDITOR", teacherId: "", active: true });
+  const [teachers, setTeachers] = useState<TeacherOption[]>([]);
   const [saving, setSaving] = useState(false);
 
   const [resetModal, setResetModal] = useState<User | null>(null);
@@ -47,25 +49,34 @@ export default function UserManagementPage() {
     } finally { setLoading(false); }
   };
 
-  useEffect(() => { fetchUsers(); }, []);
+  useEffect(() => {
+    fetchUsers();
+    api.get("/teachers?size=500").then(r => setTeachers(toArray<TeacherOption>(r))).catch(() => setTeachers([]));
+  }, []);
 
   const openCreate = () => {
     setEditUser(null);
-    setForm({ name: "", email: "", password: "", role: "EDITOR" });
+    setForm({ name: "", email: "", password: "", role: "EDITOR", teacherId: "", active: true });
     setModal(true);
   };
 
   const openEdit = (u: User) => {
     setEditUser(u);
-    setForm({ name: u.name, email: u.email, password: "", role: u.role });
+    setForm({ name: u.name, email: u.email, password: "", role: u.role, teacherId: u.teacherId ?? "", active: u.active ?? true });
     setModal(true);
   };
 
   const handleSave = async () => {
+    if (form.name.trim().length < 2) { toast.error("Enter the user's full name"); return; }
+    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) { toast.error("Enter a valid email"); return; }
+    if (form.role === "TEACHER" && !form.teacherId) { toast.error("Link this account to a teacher profile"); return; }
     setSaving(true);
     try {
       if (editUser) {
-        await api.put(`/auth/users/${editUser.id}`, { name: form.name, email: form.email, role: form.role });
+        await api.put(`/auth/users/${editUser.id}`, {
+          name: form.name, email: form.email, role: form.role,
+          teacherId: form.role === "TEACHER" ? form.teacherId : null, active: form.active,
+        });
         toast.success("User updated");
       } else {
         if (!form.password || form.password.length < 8) {
@@ -73,7 +84,10 @@ export default function UserManagementPage() {
           setSaving(false);
           return;
         }
-        await api.post("/auth/users", form);
+        await api.post("/auth/users", {
+          name: form.name, email: form.email, password: form.password, role: form.role,
+          teacherId: form.role === "TEACHER" ? form.teacherId : null,
+        });
         toast.success("User created");
       }
       setModal(false);
@@ -128,7 +142,7 @@ export default function UserManagementPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-white">User Management</h1>
           <p className="mt-1 text-sm text-brand-slate">{users.length} users</p>
@@ -151,11 +165,11 @@ export default function UserManagementPage() {
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-white/8">
-        <table className="w-full text-sm">
+      <div className="overflow-x-auto rounded-2xl border border-white/8">
+        <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-white/8 bg-white/3">
-              {["Name", "Email", "Role", "Created", "Actions"].map(h => (
+              {["Name", "Email", "Role", "Status", "Last Login", "Actions"].map(h => (
                 <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-brand-slate">{h}</th>
               ))}
             </tr>
@@ -178,8 +192,13 @@ export default function UserManagementPage() {
                     {ROLE_LABELS[u.role] ?? u.role}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-xs text-brand-slate">
-                  {u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-IN") : "-"}
+                <td className="px-4 py-3">
+                  <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${u.active === false ? "border-white/10 bg-white/5 text-brand-slate" : "border-emerald-500/30 bg-emerald-500/15 text-emerald-400"}`}>
+                    {u.active === false ? "Disabled" : "Active"}
+                  </span>
+                </td>
+                <td className="whitespace-nowrap px-4 py-3 text-xs text-brand-slate">
+                  {u.lastLogin ? new Date(u.lastLogin).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "Never"}
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-1">
@@ -194,7 +213,7 @@ export default function UserManagementPage() {
               </tr>
             ))}
             {filtered.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-brand-slate">No users found</td></tr>
+              <tr><td colSpan={6} className="px-4 py-8 text-center text-brand-slate">No users found</td></tr>
             )}
           </tbody>
         </table>
@@ -212,7 +231,7 @@ export default function UserManagementPage() {
                 <h2 className="font-display text-lg font-bold text-white">
                   {editUser ? "Edit User" : "Create User"}
                 </h2>
-                <button onClick={() => setModal(false)} className="text-brand-slate hover:text-white"><X size={18} /></button>
+                <button onClick={() => setModal(false)} aria-label="Close" className="text-brand-slate hover:text-white"><X size={18} /></button>
               </div>
 
               <div className="space-y-3">
@@ -240,6 +259,25 @@ export default function UserManagementPage() {
                     {ROLES.map(r => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
                   </select>
                 </div>
+                {form.role === "TEACHER" && (
+                  <div>
+                    <label className="mb-1 block text-xs font-medium text-white/70">Teacher Profile <span className="text-brand-gold">*</span></label>
+                    <select data-theme="dark-select" value={form.teacherId} onChange={e => setForm({ ...form, teacherId: e.target.value })}
+                      className="w-full rounded-xl border border-white/10 bg-brand-black px-3 py-2.5 text-sm text-white outline-none focus:border-brand-crimson/50">
+                      <option value="">Select teacher...</option>
+                      {teachers.map(t => <option key={t.id} value={t.id}>{t.fullName} ({t.employeeId})</option>)}
+                    </select>
+                    <p className="mt-1 text-[11px] text-brand-slate">Teachers can only enter assessments for classes they are class teacher of.</p>
+                  </div>
+                )}
+                {editUser && (
+                  <button type="button" onClick={() => setForm(f => ({ ...f, active: !f.active }))} className="flex items-center gap-3 text-left">
+                    <div className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${form.active ? "bg-brand-crimson" : "bg-white/10"}`}>
+                      <div className={`absolute top-0 h-5 w-5 rounded-full bg-white shadow transition-transform ${form.active ? "translate-x-4" : "translate-x-0"}`} />
+                    </div>
+                    <span className="text-sm text-white/70">{form.active ? "Account active (can sign in)" : "Account disabled (cannot sign in)"}</span>
+                  </button>
+                )}
               </div>
 
               <div className="mt-5 flex gap-2">

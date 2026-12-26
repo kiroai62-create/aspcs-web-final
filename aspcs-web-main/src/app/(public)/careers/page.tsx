@@ -3,12 +3,10 @@
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Briefcase, X, Loader2, Calendar, Users, ChevronRight } from "lucide-react";
-import { getActiveJobs, type JobListing } from "@/lib/publicApi";
+import { getActiveJobs, postPublic, type JobListing } from "@/lib/publicApi";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
 
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL
-  ?? "https://aspcs-backend-production.up.railway.app/api/v1";
 
 // ─── Apply Modal ─────────────────────────────────────────────────────────────
 function ApplyModal({ job, onClose }: { job: JobListing; onClose: () => void }) {
@@ -25,16 +23,11 @@ function ApplyModal({ job, onClose }: { job: JobListing; onClose: () => void }) 
     }
     setSubmitting(true);
     try {
-      const res = await fetch(`${BASE}/careers/jobs/${job.id}/apply`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      if (!res.ok) throw new Error("Failed");
+      await postPublic(`/careers/jobs/${job.id}/apply`, form);
       toast.success("Application submitted successfully!");
       onClose();
-    } catch {
-      toast.error("Failed to submit. Please try again.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to submit. Please try again.");
     } finally {
       setSubmitting(false);
     }

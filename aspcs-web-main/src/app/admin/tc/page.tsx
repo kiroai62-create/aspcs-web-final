@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { FileText, Loader2, Eye, X, CheckCircle, XCircle, Clock } from "lucide-react";
+import { Loader2, Eye, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api, toArray } from "@/lib/api";
 import toast from "react-hot-toast";
@@ -24,10 +24,10 @@ interface TcRequest {
 }
 
 const STATUS_CONFIG = {
-  PENDING:  { label: "Pending",  color: "bg-yellow-50 text-yellow-700 border-yellow-200" },
-  APPROVED: { label: "Approved", color: "bg-blue-50 text-blue-700 border-blue-200" },
-  ISSUED:   { label: "Issued",   color: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  REJECTED: { label: "Rejected", color: "bg-red-50 text-red-700 border-red-200" },
+  PENDING:  { label: "Pending",  color: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30" },
+  APPROVED: { label: "Approved", color: "bg-blue-500/15 text-blue-400 border-blue-500/30" },
+  ISSUED:   { label: "Issued",   color: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" },
+  REJECTED: { label: "Rejected", color: "bg-red-500/15 text-red-400 border-red-500/30" },
 };
 
 // ─── Detail / Update Modal ────────────────────────────────────────────────────
@@ -150,8 +150,8 @@ export default function AdminTcPage() {
     try {
       const raw = await api.get<unknown>("/tc?size=100");
       setRequests(toArray<TcRequest>(raw));
-    } catch {
-      toast.error("Failed to load TC requests");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to load TC requests");
       setRequests([]);
     } finally {
       setLoading(false);
@@ -191,8 +191,8 @@ export default function AdminTcPage() {
       {loading ? (
         <div className="flex items-center justify-center py-20"><Loader2 size={24} className="animate-spin text-brand-crimson" /></div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-white/8">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-white/8">
+          <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-white/8 bg-white/3">
                 {["Student", "Adm. No", "Applicant", "Date", "Status", ""].map(h => (

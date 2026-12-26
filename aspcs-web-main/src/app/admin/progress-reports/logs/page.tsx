@@ -15,10 +15,10 @@ interface LogEntry {
 }
 
 const STATUS_STYLES: Record<string, string> = {
-  SENT:      "border-emerald-200 bg-emerald-50 text-emerald-700",
-  DELIVERED: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  FAILED:    "border-red-200 bg-red-50 text-red-700",
-  PENDING:   "border-amber-200 bg-amber-50 text-amber-700",
+  SENT:      "border-emerald-500/30 bg-emerald-500/15 text-emerald-400",
+  DELIVERED: "border-emerald-500/30 bg-emerald-500/15 text-emerald-400",
+  FAILED:    "border-red-500/30 bg-red-500/15 text-red-400",
+  PENDING:   "border-amber-500/30 bg-amber-500/15 text-amber-400",
 };
 
 function CommunicationLogsContent() {
@@ -46,7 +46,7 @@ function CommunicationLogsContent() {
       const q = new URLSearchParams({ size: "50" });
       if (channel) q.set("channel", channel);
       setLogs(toArray<LogEntry>(await api.get(`/progress-reports/communication-logs?${q}`)));
-    } catch { toast.error("Failed to load logs"); setLogs([]); }
+    } catch (err) { toast.error(err instanceof Error ? err.message : "Failed to load logs"); setLogs([]); }
     finally { setLoading(false); }
   };
 
@@ -95,8 +95,8 @@ function CommunicationLogsContent() {
       {loading ? (
         <div className="flex items-center justify-center py-20"><Loader2 size={24} className="animate-spin text-brand-crimson" /></div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-white/8">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-white/8">
+          <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-white/8 bg-white/3">
                 {["Channel", "Recipient", "Subject / Preview", "Status", "Sent At", "Download"].map(h => (

@@ -4,30 +4,31 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Search, Loader2, IndianRupee, X, CheckCircle2, Receipt } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api, toArray } from "@/lib/api";
+import { printReceipt } from "@/lib/receipt";
 import toast from "react-hot-toast";
 
 interface FeePayment {
   id: string; receiptNo: string; amount: number; lateFine: number;
   totalAmount: number; paymentDate: string; paymentMethod: string;
-  month?: string; remarks?: string; createdAt: string;
+  month?: string; remarks?: string; createdAt: string; categoryName?: string;
   // joined from student
-  studentName?: string; admissionNo?: string;
+  studentName?: string; admissionNo?: string; className?: string; section?: string; fatherName?: string;
 }
 interface FeeCategory { id: string; name: string; }
 
-const METHODS = ["CASH","ONLINE","CHEQUE","DD"];
+const METHODS = ["CASH","UPI","ONLINE","CARD","CHEQUE","DD"];
 const MONTHS  = ["April","May","June","July","August","September","October","November","December","January","February","March"];
-const CLASSES = ["Nursery","KG I","KG II","Class I","Class II","Class III","Class IV","Class V","Class VI","Class VII","Class VIII","Class IX","Class X"];
+const CLASSES = ["Nursery","KG I","KG II","Class I","Class II","Class III","Class IV","Class V","Class VI","Class VII","Class VIII","Class IX","Class X","Class XI","Class XII"];
 
 function PaymentModal({ categories, onClose, onSaved }: { categories: FeeCategory[]; onClose:()=>void; onSaved:()=>void }) {
   const [form, setForm] = useState({
     admissionNo:"", studentName:"", class:"",
     categoryId: categories[0]?.id??"",
-    amount:"", lateFine:"0", paymentMethod:"CASH", month: MONTHS[new Date().getMonth()>3?new Date().getMonth()-4:new Date().getMonth()+8],
+    amount:"", lateFine:"0", paymentMethod:"CASH", month: MONTHS[(new Date().getMonth() + 9) % 12],
     remarks:"",
   });
   const [saving,  setSaving]   = useState(false);
-  const [receipt, setReceipt]  = useState("");
+  const [receipt, setReceipt]  = useState<FeePayment | null>(null);
   const [success, setSuccess]  = useState(false);
 
   const total = Number(form.amount||0) + Number(form.lateFine||0);
@@ -37,11 +38,15 @@ function PaymentModal({ categories, onClose, onSaved }: { categories: FeeCategor
     setSaving(true);
     try {
       // Find student by admission number first
-      const studentData = await api.get<unknown>(`/students?search=${form.admissionNo}&size=1`);
-      const students = toArray<{id:string}>(studentData);
-      if (!students.length) throw new Error("Student not found with this admission number");
+      const adm = form.admissionNo.trim();
+      const studentData = await api.get<unknown>(`/students?search=${encodeURIComponent(adm)}&size=1`);
+      const students = toArray<{id:string; admissionNo:string}>(studentData);
+      if (!students.length || students[0].admissionNo.toLowerCase() !== adm.toLowerCase()) {
+        throw new Error(`No student found with admission number ${adm}`);
+      }
 
-      const res = await api.post<{data:{receiptNo:string}}>("/fees/payments", {
+      if (Number(form.amount) <= 0) throw new Error("Amount must be greater than 0");
+      const res = await api.post("/fees/payments", {
         studentId: students[0].id,
         categoryId: form.categoryId,
         sessionId: null,
@@ -51,7 +56,7 @@ function PaymentModal({ categories, onClose, onSaved }: { categories: FeeCategor
         month: form.month,
         remarks: form.remarks,
       });
-      setReceipt((res as any)?.data?.receiptNo ?? "Generated");
+      setReceipt((res as unknown as { data: FeePayment }).data);
       setSuccess(true);
       onSaved();
     } catch (err: unknown) { toast.error(err instanceof Error?err.message:"Payment failed"); }
@@ -66,10 +71,11 @@ function PaymentModal({ categories, onClose, onSaved }: { categories: FeeCategor
         <CheckCircle2 size={48} className="mx-auto mb-4 text-brand-gold"/>
         <h3 className="mb-2 font-display text-xl font-bold text-white">Payment Recorded!</h3>
         <p className="mb-1 text-sm text-brand-slate">Receipt No</p>
-        <p className="mb-6 font-mono text-lg font-bold text-brand-gold">{receipt}</p>
+        <p className="mb-1 font-mono text-lg font-bold text-brand-gold">{receipt?.receiptNo}</p>
+        <p className="mb-6 text-sm text-white/70">{receipt?.studentName} · ₹{Number(receipt?.totalAmount ?? 0).toLocaleString("en-IN")}</p>
         <div className="flex gap-3">
           <button onClick={onClose} className="flex-1 rounded-xl border border-white/10 py-2.5 text-sm text-brand-slate hover:text-white">Close</button>
-          <button onClick={()=>{toast.success("Print coming soon!"); onClose();}} className="btn-primary flex-1 justify-center py-2.5 text-sm">
+          <button onClick={()=>{ if (receipt) printReceipt(receipt); }} className="btn-primary flex-1 justify-center py-2.5 text-sm">
             <Receipt size={15}/> Print Receipt
           </button>
         </div>
@@ -110,7 +116,7 @@ function PaymentModal({ categories, onClose, onSaved }: { categories: FeeCategor
               {categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-white/70">Amount (₹) <span className="text-brand-gold">*</span></label>
               <input type="number" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})}
@@ -175,25 +181,26 @@ export default function AdminFeesPage() {
       if (payData.status==="fulfilled")  setPayments(toArray<FeePayment>(payData.value));
       if (catData.status==="fulfilled")  setCategories(toArray<FeeCategory>(catData.value));
       if (statsData.status==="fulfilled") {
-        const d = (statsData.value as any)?.data ?? (statsData.value as any);
+        const d = (statsData.value as { data?: { totalAmountToday?: number; totalAmountThisMonth?: number } })?.data;
         setTodayAmt(d?.totalAmountToday ?? 0);
         setMonthAmt(d?.totalAmountThisMonth ?? 0);
       }
-    } catch { toast.error("Failed to load"); }
+    } catch (err) { toast.error(err instanceof Error ? err.message : "Failed to load"); }
     finally { setLoading(false); }
   };
 
   useEffect(()=>{ fetchAll(); },[]);
 
+  const q = search.trim().toLowerCase();
   const filtered = payments.filter(p=>
-    !search || (p.receiptNo??'').toLowerCase().includes(search.toLowerCase())
+    !q || [p.receiptNo, p.studentName, p.admissionNo].some(v => (v ?? "").toLowerCase().includes(q))
   );
 
   const fmt = (n: number) => `₹${Number(n).toLocaleString("en-IN")}`;
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold text-[var(--text-primary)]">Fee Management</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">{payments.length} payments recorded</p>
@@ -218,18 +225,18 @@ export default function AdminFeesPage() {
 
       <div className="relative max-w-sm">
         <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-brand-slate"/>
-        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search by receipt number..."
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search receipt, student or admission no..."
           className="w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pl-10 pr-4 text-sm text-white placeholder:text-white/25 outline-none focus:border-brand-crimson/50"/>
       </div>
 
       {loading?(
         <div className="flex items-center justify-center py-20"><Loader2 size={24} className="animate-spin text-brand-crimson"/></div>
       ):(
-        <div className="overflow-hidden rounded-2xl border border-white/8">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-white/8">
+          <table className="w-full min-w-[640px] text-sm">
             <thead>
               <tr className="border-b border-white/8 bg-white/3">
-                {["Receipt No","Amount","Month","Method","Date"].map(h=>(
+                {["Receipt No","Student","Amount","Month","Method","Date",""].map(h=>(
                   <th key={h} className="px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-brand-slate">{h}</th>
                 ))}
               </tr>
@@ -240,19 +247,26 @@ export default function AdminFeesPage() {
                   className="border-b border-white/5 hover:bg-white/3">
                   <td className="px-4 py-3.5 font-mono text-xs text-[var(--text-muted)]">{p.receiptNo}</td>
                   <td className="px-4 py-3.5">
+                    <p className="font-medium text-white">{p.studentName ?? "-"}</p>
+                    <p className="text-[10px] text-[var(--text-muted)]">{p.admissionNo} · {p.className}{p.section ? `-${p.section}` : ""}</p>
+                  </td>
+                  <td className="px-4 py-3.5">
                     <p className="font-bold text-brand-gold">{fmt(p.totalAmount)}</p>
                     {p.lateFine>0&&<p className="text-xs text-red-400">+{fmt(p.lateFine)} fine</p>}
                   </td>
                   <td className="px-4 py-3.5 text-[var(--text-muted)]">{p.month??"-"}</td>
                   <td className="px-4 py-3.5">
                     <span className={cn("rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
-                      p.paymentMethod==="ONLINE"?"bg-blue-50 text-blue-700 border-blue-200":
-                      p.paymentMethod==="CASH"?"bg-emerald-50 text-emerald-700 border-emerald-200":
-                      "bg-gray-50 text-gray-600 border-gray-200")}>
+                      p.paymentMethod==="ONLINE"?"bg-blue-500/15 text-blue-400 border-blue-500/30":
+                      p.paymentMethod==="CASH"?"bg-emerald-500/15 text-emerald-400 border-emerald-500/30":
+                      "bg-white/5 text-brand-slate border-white/10")}>
                       {p.paymentMethod}
                     </span>
                   </td>
-                  <td className="px-4 py-3.5 text-xs text-[var(--text-muted)]">{p.paymentDate}</td>
+                  <td className="whitespace-nowrap px-4 py-3.5 text-xs text-[var(--text-muted)]">{new Date(p.paymentDate).toLocaleDateString("en-IN")}</td>
+                  <td className="px-4 py-3.5">
+                    <button onClick={()=>printReceipt(p)} title="Print receipt" className="rounded-lg p-1.5 text-brand-slate hover:text-brand-gold"><Receipt size={14}/></button>
+                  </td>
                 </motion.tr>
               ))}
             </tbody>

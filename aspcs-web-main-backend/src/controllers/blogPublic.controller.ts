@@ -6,26 +6,46 @@ import { paginate, sendOk } from "../utils/response";
 
 function paginationParams(req: Request) {
   const page = Math.max(0, parseInt(String(req.query.page ?? "0"), 10) || 0);
-  const size = Math.min(100, Math.max(1, parseInt(String(req.query.size ?? "12"), 10) || 12));
+  const size = Math.min(50, Math.max(1, parseInt(String(req.query.size ?? "12"), 10) || 12));
   return { page, size };
 }
 
 export const listPublishedBlogs = asyncHandler(async (req: Request, res: Response) => {
   const { page, size } = paginationParams(req);
+  const where = ["status = 'PUBLISHED'"];
+  const params: unknown[] = [];
+  if (req.query.category && req.query.category !== "ALL") {
+    where.push("category = ?");
+    params.push(String(req.query.category));
+  }
+  const q = String(req.query.q ?? req.query.search ?? "").trim();
+  if (q) {
+    where.push("(title LIKE ? OR excerpt LIKE ? OR tags LIKE ?)");
+    params.push(`%${q}%`, `%${q}%`, `%${q}%`);
+  }
+  if (req.query.exclude) {
+    where.push("slug != ?");
+    params.push(String(req.query.exclude));
+  }
+  const w = where.join(" AND ");
 
   const totalElements = (
-    db
-      .prepare("SELECT COUNT(*) as count FROM blog_posts WHERE status = 'PUBLISHED'")
-      .get() as { count: number }
+    db.prepare(`SELECT COUNT(*) as count FROM blog_posts WHERE ${w}`).get(...params) as { count: number }
   ).count;
 
   const rows = db
-    .prepare(
-      "SELECT * FROM blog_posts WHERE status = 'PUBLISHED' ORDER BY published_at DESC LIMIT ? OFFSET ?"
-    )
-    .all(size, page * size) as BlogRow[];
+    .prepare(`SELECT * FROM blog_posts WHERE ${w} ORDER BY published_at DESC LIMIT ? OFFSET ?`)
+    .all(...params, size, page * size) as BlogRow[];
 
   return sendOk(res, paginate(rows.map(mapBlogRow), totalElements, page, size));
+});
+
+/** Category counts for the public filter chips. */
+export const getBlogCategoryCounts = asyncHandler(async (_req: Request, res: Response) => {
+  const rows = db
+    .prepare("SELECT category, COUNT(*) as count FROM blog_posts WHERE status = 'PUBLISHED' GROUP BY category")
+    .all() as { category: string; count: number }[];
+  return sendOk(res, rows);
 });
 
 export const getFeaturedBlogs = asyncHandler(async (_req: Request, res: Response) => {

@@ -10,24 +10,28 @@ import Image from "next/image";
 export default function WelcomePopup() {
   const [open, setOpen] = useState(false);
 
-  // Show popup every time the page loads
+  // Show once per browser session, not on every page navigation.
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setOpen(true);
-    }, 800);
-
+    let seen = false;
+    try { seen = sessionStorage.getItem("aspcs-welcome-seen") === "1"; } catch { /* storage disabled */ }
+    if (seen) return;
+    const timer = setTimeout(() => setOpen(true), 800);
     return () => clearTimeout(timer);
   }, []);
 
   const close = () => {
     setOpen(false);
+    try { sessionStorage.setItem("aspcs-welcome-seen", "1"); } catch { /* storage disabled */ }
   };
 
-  const whatsappMessage = encodeURIComponent(
-    "Hello! I am interested in admission at Acharya Shree Sudarshan Patna Central School for Academic Session 2027–28, Nursery to Class IX. Please share the admission process, fee details and information about Day Boarding, Week Boarding and Term Boarding."
-  );
-
-  const whatsappUrl = `https://wa.me/919102997549?text=${whatsappMessage}`;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <AnimatePresence>

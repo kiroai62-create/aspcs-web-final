@@ -71,10 +71,10 @@ export default function Navbar() {
                 +91-91029 97549
               </a>
               <a
-                href="mailto:info@aspcs.patna.ac.in"
+                href="mailto:info@aspcspatna.ac.in"
                 className="transition-colors hover:text-brand-gold"
               >
-                info@aspcs.patna.ac.in
+                info@aspcspatna.ac.in
               </a>
             </div>
           </div>

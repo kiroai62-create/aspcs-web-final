@@ -282,13 +282,13 @@ export default function ContactPage() {
                   Quick Contact
                 </h3>
                 <div className="space-y-3">
-                  <a href="tel:+91XXXXXXXXXX" className="flex items-center gap-3 text-sm text-[var(--text-secondary)] transition-colors hover:text-brand-gold">
+                  <a href="tel:+919102997549" className="flex items-center gap-3 text-sm text-[var(--text-secondary)] transition-colors hover:text-brand-gold">
                     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-gold/10">
                       <Phone size={15} className="text-brand-gold" />
                     </div>
                     +91-91029-97549
                   </a>
-                  <a href="mailto:info@aspcs.edu.in" className="flex items-center gap-3 text-sm text-[var(--text-secondary)] transition-colors hover:text-brand-gold">
+                  <a href="mailto:info@aspcspatna.ac.in" className="flex items-center gap-3 text-sm text-[var(--text-secondary)] transition-colors hover:text-brand-gold">
                     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-gold/10">
                       <Mail size={15} className="text-brand-gold" />
                     </div>

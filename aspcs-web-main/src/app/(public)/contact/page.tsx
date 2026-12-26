@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import toast from "react-hot-toast";
+import { postPublic } from "@/lib/publicApi";
 import { motion } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -41,7 +43,7 @@ const infoCards = [
   {
     icon: Phone,
     title: "Phone Numbers",
-    lines: ["+91-91029-1029", "+91-9334486072"],
+    lines: ["+91-91029 97549", "+91-9334486072"],
     color: "text-blue-400",
     bg:    "bg-blue-400/10",
   },
@@ -89,12 +91,17 @@ export default function ContactPage() {
   const { register, handleSubmit, formState: { errors }, reset } =
     useForm<ContactFormData>({ resolver: zodResolver(contactSchema) });
 
-  const onSubmit = async (_data: ContactFormData) => {
+  const onSubmit = async (data: ContactFormData) => {
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 1500));
-    setSubmitted(true);
-    setSubmitting(false);
-    reset();
+    try {
+      await postPublic("/contact", data);
+      setSubmitted(true);
+      reset();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not send your message. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -287,13 +294,13 @@ export default function ContactPage() {
                   Quick Contact
                 </h3>
                 <div className="space-y-3">
-                  <a href="tel:+91XXXXXXXXXX" className="flex items-center gap-3 text-sm text-[var(--text-secondary)] transition-colors hover:text-brand-gold">
+                  <a href="tel:+919102997549" className="flex items-center gap-3 text-sm text-[var(--text-secondary)] transition-colors hover:text-brand-gold">
                     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-gold/10">
                       <Phone size={15} className="text-brand-gold" />
                     </div>
-                    +91-91029-1029
+                    +91-91029 97549
                   </a>
-                  <a href="mailto:info@aspcs.edu.in" className="flex items-center gap-3 text-sm text-[var(--text-secondary)] transition-colors hover:text-brand-gold">
+                  <a href="mailto:info@aspcspatna.ac.in" className="flex items-center gap-3 text-sm text-[var(--text-secondary)] transition-colors hover:text-brand-gold">
                     <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-gold/10">
                       <Mail size={15} className="text-brand-gold" />
                     </div>

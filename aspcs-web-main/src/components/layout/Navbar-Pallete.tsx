@@ -49,8 +49,8 @@ export default function Navbar() {
               <a href="tel:+919102997549" className="flex items-center gap-1.5 transition-colors hover:text-brand-teal">
                 <Phone size={11} />+91-91029 97549
               </a>
-              <a href="mailto:info@aspcs.patna.ac.in" className="transition-colors hover:text-brand-teal">
-                info@aspcs.patna.ac.in
+              <a href="mailto:info@aspcspatna.ac.in" className="transition-colors hover:text-brand-teal">
+                info@aspcspatna.ac.in
               </a>
             </div>
           </div>

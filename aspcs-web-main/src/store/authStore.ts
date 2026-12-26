@@ -3,7 +3,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-interface AdminUser {
+export interface AdminUser {
   id: string;
   name: string;
   email: string;
@@ -14,8 +14,11 @@ interface AdminUser {
 interface AuthState {
   user: AdminUser | null;
   accessToken: string | null;
+  refreshToken: string | null;
   isAuthenticated: boolean;
-  login: (user: AdminUser, token: string) => void;
+  login: (user: AdminUser, accessToken: string, refreshToken?: string | null) => void;
+  setTokens: (accessToken: string, refreshToken?: string | null) => void;
+  setUser: (user: AdminUser) => void;
   logout: () => void;
 }
 
@@ -24,11 +27,14 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       user: null,
       accessToken: null,
+      refreshToken: null,
       isAuthenticated: false,
-      login: (user, accessToken) =>
-        set({ user, accessToken, isAuthenticated: true }),
-      logout: () =>
-        set({ user: null, accessToken: null, isAuthenticated: false }),
+      login: (user, accessToken, refreshToken = null) =>
+        set({ user, accessToken, refreshToken, isAuthenticated: true }),
+      setTokens: (accessToken, refreshToken) =>
+        set((s) => ({ accessToken, refreshToken: refreshToken ?? s.refreshToken })),
+      setUser: (user) => set({ user }),
+      logout: () => set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false }),
     }),
     { name: "aspcs-admin-auth" }
   )

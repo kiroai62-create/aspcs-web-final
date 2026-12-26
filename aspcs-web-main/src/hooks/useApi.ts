@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 
-const API = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080/api/v1";
+import { API_BASE as API } from "@/lib/config";
 
 // ─── Generic fetch hook ───────────────────────────────────────────────────────
 function useFetch<T>(url: string, deps: unknown[] = []) {

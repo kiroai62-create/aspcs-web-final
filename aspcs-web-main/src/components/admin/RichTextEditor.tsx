@@ -25,7 +25,6 @@ import {
   Upload,
   Link as LinkIcon,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { uploadImage } from "@/lib/api";
 import toast from "react-hot-toast";
 

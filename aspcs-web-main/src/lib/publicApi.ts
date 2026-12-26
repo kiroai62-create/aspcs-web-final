@@ -1,193 +1,134 @@
-// ─── Public API — no authentication required ──────────────────────────────────
-const BASE = process.env.NEXT_PUBLIC_API_BASE_URL
-  ?? "https://aspcs-backend-production.up.railway.app/api/v1";
+// ─── Public API (no authentication) ───────────────────────────────────────────
+import { API_BASE } from "@/lib/config";
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, { next: { revalidate: 60 } });
+async function get<T>(path: string, revalidate = 60): Promise<T> {
+  const init: RequestInit & { next?: { revalidate: number } } =
+    typeof window === "undefined" ? { next: { revalidate } } : { cache: "no-store" };
+  const res = await fetch(`${API_BASE}${path}`, init);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json() as Promise<T>;
 }
 
-// Unwraps all known response shapes including { success, data: { content: [] } }
+/** POST helper for public forms. Throws with the server's validation message. */
+export async function postPublic<T = unknown>(path: string, body: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error("Cannot reach the server. Please check your internet connection.");
+  }
+  const json = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(json?.message || "Submission failed. Please try again.");
+  return (json?.data ?? json) as T;
+}
+
 function items<T>(raw: unknown): T[] {
   if (!raw) return [];
   if (Array.isArray(raw)) return raw as T[];
   const r = raw as Record<string, unknown>;
   if (Array.isArray(r.content)) return r.content as T[];
-  if (Array.isArray(r.data))    return r.data    as T[];
-  if (Array.isArray(r.items))   return r.items   as T[];
-  // ApiResponse wrapping a Page: { success, data: { content: [] } }
+  if (Array.isArray(r.data)) return r.data as T[];
   if (r.data && typeof r.data === "object") {
     const d = r.data as Record<string, unknown>;
     if (Array.isArray(d.content)) return d.content as T[];
-    if (Array.isArray(d.items))   return d.items   as T[];
-    if (Array.isArray(d.data))    return d.data    as T[];
   }
   return [];
 }
 
+export interface Page<T> { content: T[]; totalElements: number; totalPages: number; page: number; size: number; last: boolean }
+
+function page<T>(raw: unknown): Page<T> {
+  const d = (raw as { data?: Partial<Page<T>> })?.data ?? {};
+  const content = items<T>(raw);
+  return {
+    content, totalElements: d.totalElements ?? content.length, totalPages: d.totalPages ?? 1,
+    page: d.page ?? 0, size: d.size ?? content.length, last: d.last ?? true,
+  };
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 export interface Notice {
-  id: string;
-  title: string;
-  description?: string;
-  category: string;
-  pdfUrl?: string;
-  imageUrl?: string;
-  important: boolean;
-  published: boolean;
-  publishedAt?: string;
-  createdAt: string;
+  id: string; title: string; description?: string; category: string; pdfUrl?: string; imageUrl?: string;
+  important: boolean; published: boolean; publishedAt?: string; createdAt: string;
 }
-
 export interface Event {
-  id: string;
-  title: string;
-  description?: string;
-  startDate: string;
-  endDate?: string;
-  venue?: string;
-  imageUrl?: string;
-  highlight: boolean;
-  category: string;
-  createdAt: string;
+  id: string; title: string; description?: string; startDate: string; endDate?: string; venue?: string;
+  imageUrl?: string; highlight: boolean; category: string; createdAt: string;
 }
-
 export interface GalleryAlbum {
-  id: string;
-  title: string;
-  description?: string;
-  category: string;
-  coverImageUrl?: string;
-  eventDate?: string;
-  createdAt: string;
+  id: string; title: string; description?: string; category: string; coverImageUrl?: string;
+  eventDate?: string; imageCount?: number; createdAt: string;
 }
-
-export interface GalleryImage {
-  id: string;
-  url: string;
-  caption?: string;
-  displayOrder: number;
-}
-
+export interface GalleryImage { id: string; url: string; caption?: string; displayOrder: number }
 export interface JobListing {
-  id: string;
-  title: string;
-  department: string;
-  type: string;
-  description: string;
-  requirements?: string;
-  experience?: string;
-  qualification?: string;
-  salary?: string;
-  lastDate?: string;
-  vacancies: number;
-  active: boolean;
-  createdAt: string;
+  id: string; title: string; department: string; type: string; description: string; requirements?: string;
+  experience?: string; qualification?: string; salary?: string; lastDate?: string; vacancies: number; active: boolean; createdAt: string;
 }
-
-// ─── Notice API ───────────────────────────────────────────────────────────────
-export async function getPublishedNotices(page = 0, size = 20): Promise<Notice[]> {
-  try { return items<Notice>(await get<unknown>(`/notices/public?page=${page}&size=${size}`)); }
-  catch { return []; }
-}
-
-export async function getLatestNotices(): Promise<Notice[]> {
-  try { return items<Notice>(await get<unknown>("/notices/public/latest")); }
-  catch { return []; }
-}
-
-// ─── Event API ────────────────────────────────────────────────────────────────
-export async function getPublicEvents(page = 0, size = 20): Promise<Event[]> {
-  try { return items<Event>(await get<unknown>(`/events/public?page=${page}&size=${size}`)); }
-  catch { return []; }
-}
-
-export async function getHighlightEvents(): Promise<Event[]> {
-  try { return items<Event>(await get<unknown>("/events/public/highlights")); }
-  catch { return []; }
-}
-
-export async function getUpcomingEvents(): Promise<Event[]> {
-  try { return items<Event>(await get<unknown>("/events/public/upcoming")); }
-  catch { return []; }
-}
-
-// ─── Gallery API ──────────────────────────────────────────────────────────────
-export async function getPublicAlbums(page = 0, size = 12): Promise<GalleryAlbum[]> {
-  try { return items<GalleryAlbum>(await get<unknown>(`/gallery/public?page=${page}&size=${size}`)); }
-  catch { return []; }
-}
-
-export async function getAlbumImages(albumId: string): Promise<GalleryImage[]> {
-  try { return items<GalleryImage>(await get<unknown>(`/gallery/public/${albumId}/images`)); }
-  catch { return []; }
-}
-
-// ─── Careers API ──────────────────────────────────────────────────────────────
-export async function getActiveJobs(page = 0, size = 10): Promise<JobListing[]> {
-  try { return items<JobListing>(await get<unknown>(`/careers/jobs?page=${page}&size=${size}`)); }
-  catch { return []; }
-}
-
-export async function getJobById(id: string): Promise<JobListing | null> {
-  try {
-    const raw = await get<unknown>(`/careers/jobs/${id}`);
-    const r = raw as Record<string, unknown>;
-    return (r?.data ?? raw) as JobListing;
-  } catch { return null; }
-}
-
-// ─── Blog API ─────────────────────────────────────────────────────────────────
 export interface BlogPost {
-  id: string;
-  title: string;
-  slug: string;
-  excerpt: string;
-  content: string;
-  htmlContent?: string;
-  category: string;
-  author: { id: string; name: string; avatar?: string; role: string };
-  coverImage?: string;
-  tags: string[];
-  status: string;
-  featured: boolean;
-  views: number;
-  readingTime: number;
-  publishedAt?: string;
-  createdAt: string;
-  updatedAt: string;
+  id: string; title: string; slug: string; excerpt: string; content: string; htmlContent?: string; category: string;
+  author: { id: string; name: string; avatar?: string; role: string }; coverImage?: string; tags: string[]; status: string;
+  featured: boolean; views: number; readingTime: number; publishedAt?: string; createdAt: string; updatedAt: string;
+  seoTitle?: string; seoDescription?: string; seoKeywords?: string[];
 }
 
-export async function getPublishedBlogs(page = 0, size = 12): Promise<BlogPost[]> {
-  try { return items<BlogPost>(await get<unknown>(`/blog/public?page=${page}&size=${size}`)); }
-  catch { return []; }
+const safe = async <T>(fn: () => Promise<T>, fallback: T): Promise<T> => {
+  try { return await fn(); } catch { return fallback; }
+};
+
+// ─── Notices / Events / Gallery / Careers ─────────────────────────────────────
+export const getPublishedNotices = (p = 0, size = 20) =>
+  safe(async () => items<Notice>(await get(`/notices/public?page=${p}&size=${size}`)), []);
+export const getLatestNotices = () => safe(async () => items<Notice>(await get("/notices/public/latest")), []);
+
+export const getPublicEvents = (p = 0, size = 20) =>
+  safe(async () => items<Event>(await get(`/events/public?page=${p}&size=${size}`)), []);
+export const getHighlightEvents = () => safe(async () => items<Event>(await get("/events/public/highlights")), []);
+export const getUpcomingEvents = () => safe(async () => items<Event>(await get("/events/public/upcoming")), []);
+
+export const getPublicAlbums = (p = 0, size = 12) =>
+  safe(async () => items<GalleryAlbum>(await get(`/gallery/public?page=${p}&size=${size}`)), []);
+export const getAlbumImages = (albumId: string) =>
+  safe(async () => items<GalleryImage>(await get(`/gallery/public/${encodeURIComponent(albumId)}/images`)), []);
+
+export const getActiveJobs = (p = 0, size = 10) =>
+  safe(async () => items<JobListing>(await get(`/careers/jobs?page=${p}&size=${size}`)), []);
+export const getJobById = (id: string) =>
+  safe(async () => ((await get<{ data: JobListing }>(`/careers/jobs/${encodeURIComponent(id)}`)).data ?? null), null);
+
+// ─── Blog ─────────────────────────────────────────────────────────────────────
+/** Throws on network/server failure so pages can show an error state with retry. */
+export async function fetchBlogPage(opts: { page?: number; size?: number; category?: string; q?: string; exclude?: string } = {}) {
+  const qs = new URLSearchParams({ page: String(opts.page ?? 0), size: String(opts.size ?? 9) });
+  if (opts.category && opts.category !== "ALL") qs.set("category", opts.category);
+  if (opts.q) qs.set("q", opts.q);
+  if (opts.exclude) qs.set("exclude", opts.exclude);
+  return page<BlogPost>(await get(`/blog/public?${qs}`));
+}
+export async function fetchFeaturedBlogs() { return items<BlogPost>(await get("/blog/public/featured")); }
+export async function fetchBlogCategoryCounts() {
+  return items<{ category: string; count: number }>(await get("/blog/public/categories"));
 }
 
-export async function getFeaturedBlogs(): Promise<BlogPost[]> {
-  try { return items<BlogPost>(await get<unknown>("/blog/public/featured")); }
-  catch { return []; }
+/** null = not found; throws on network/server error. */
+export async function fetchBlogBySlug(slug: string): Promise<BlogPost | null> {
+  const res = await fetch(`${API_BASE}/blog/public/slug/${encodeURIComponent(slug)}`,
+    typeof window === "undefined" ? ({ next: { revalidate: 60 } } as RequestInit) : { cache: "no-store" });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return ((await res.json()) as { data: BlogPost }).data;
 }
 
-export async function getLatestBlogs(limit = 5): Promise<BlogPost[]> {
-  try { return items<BlogPost>(await get<unknown>(`/blog/public/latest?limit=${limit}`)); }
-  catch { return []; }
-}
+export const getPublishedBlogs = (p = 0, size = 12) => safe(async () => (await fetchBlogPage({ page: p, size })).content, []);
+export const getFeaturedBlogs = () => safe(fetchFeaturedBlogs, []);
+export const getLatestBlogs = (limit = 5) => safe(async () => items<BlogPost>(await get(`/blog/public/latest?limit=${limit}`)), []);
+export const getBlogBySlug = (slug: string) => safe(() => fetchBlogBySlug(slug), null);
 
-export async function getBlogBySlug(slug: string): Promise<BlogPost | null> {
-  try {
-    const raw = await get<unknown>(`/blog/public/slug/${slug}`);
-    const r = raw as Record<string, unknown>;
-    return (r?.data ?? raw) as BlogPost;
-  } catch { return null; }
-}
-
-export async function getBlogsByCategory(category: string, page = 0, size = 12): Promise<BlogPost[]> {
-  try { return items<BlogPost>(await get<unknown>(`/blog/public/category/${category}?page=${page}&size=${size}`)); }
-  catch { return []; }
-}
-
-export async function searchBlogs(query: string, page = 0, size = 12): Promise<BlogPost[]> {
-  try { return items<BlogPost>(await get<unknown>(`/blog/public/search?q=${encodeURIComponent(query)}&page=${page}&size=${size}`)); }
-  catch { return []; }
-}
+export const BLOG_CATEGORY_LABELS: Record<string, string> = {
+  SCHOOL_NEWS: "School News", EDUCATION: "Education", ACHIEVEMENTS: "Achievements", TIPS_ADVICE: "Tips & Advice",
+  ANNOUNCEMENTS: "Announcements", EVENTS_HIGHLIGHTS: "Event Highlights", ACADEMICS: "Academics", PARENTING: "Parenting",
+};
+export const blogCategoryLabel = (c: string) => BLOG_CATEGORY_LABELS[c] ?? c.replace(/_/g, " ");

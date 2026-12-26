@@ -29,8 +29,8 @@ export default function StudentImportPage() {
   const [downloadingTemplate, setDownloadingTemplate] = useState(false);
 
   const handleFile = async (file: File) => {
-    const validExt = /\.(csv|xlsx|xls)$/i.test(file.name);
-    if (!validExt) { toast.error("Only .csv, .xlsx, or .xls files are supported"); return; }
+    const validExt = /\.(csv|xlsx)$/i.test(file.name);
+    if (!validExt) { toast.error("Only .csv or .xlsx files are supported"); return; }
     if (file.size > 5 * 1024 * 1024) { toast.error("File too large (max 5MB)"); return; }
 
     setUploading(true);
@@ -62,8 +62,8 @@ export default function StudentImportPage() {
     setDownloadingTemplate(true);
     try {
       await api.downloadFile("/students/import/template", "student_import_template.xlsx");
-    } catch {
-      toast.error("Failed to download template");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to download template");
     } finally {
       setDownloadingTemplate(false);
     }
@@ -95,7 +95,7 @@ export default function StudentImportPage() {
           dragOver ? "border-brand-crimson bg-brand-crimson/5" : "border-white/15 hover:border-white/25"
         }`}
       >
-        <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" className="hidden"
+        <input ref={fileInputRef} type="file" accept=".csv,.xlsx" className="hidden"
           onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
         {uploading ? (
           <Loader2 size={32} className="animate-spin text-brand-crimson" />
@@ -106,7 +106,7 @@ export default function StudentImportPage() {
           <p className="font-medium text-white">
             {uploading ? "Processing your file..." : "Drag & drop a file, or click to browse"}
           </p>
-          <p className="mt-1 text-xs text-brand-slate">.csv, .xlsx, or .xls — max 5MB</p>
+          <p className="mt-1 text-xs text-brand-slate">.csv or .xlsx — max 5 MB</p>
         </div>
       </div>
 
@@ -121,7 +121,7 @@ export default function StudentImportPage() {
           </div>
 
           {summary.failedCount > 0 && (
-            <div className="overflow-hidden rounded-2xl border border-red-400/20">
+            <div className="overflow-x-auto rounded-2xl border border-red-400/20">
               <div className="flex items-center gap-2 bg-red-400/5 px-4 py-3 text-sm font-medium text-red-300">
                 <AlertTriangle size={14} /> Rows that failed to import
               </div>

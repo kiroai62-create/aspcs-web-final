@@ -8,11 +8,14 @@ import { z } from "zod";
 import { FileText, Search, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
+import { postPublic } from "@/lib/publicApi";
 
-const API = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080/api/v1";
 
 const schema = z.object({
   admissionNo:    z.string().min(1, "Admission number is required"),
+  studentName:    z.string().min(2, "Student name is required"),
+  classStudying:  z.string().optional(),
+  dateOfBirth:    z.string().min(8, "Date of birth is required"),
   applicantName:  z.string().min(2, "Name is required"),
   applicantPhone: z.string().min(10, "Valid phone number required"),
   applicantEmail: z.string().email("Valid email required").optional().or(z.literal("")),
@@ -32,14 +35,8 @@ export default function TcRequestPage() {
   const onSubmit = async (data: FormData) => {
     setLoading(true);
     try {
-      const res  = await fetch(`${API}/tc/request`, {
-        method:  "POST",
-        headers: { "Content-Type": "application/json" },
-        body:    JSON.stringify(data),
-      });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.message ?? "Submission failed");
-      setRefNo(json.data.id);
+      const result = await postPublic<{ id: string; referenceNo?: string }>("/tc/request", data);
+      setRefNo(result.referenceNo ?? result.id);
       setSubmitted(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Submission failed");
@@ -108,7 +105,7 @@ export default function TcRequestPage() {
                   Your TC request has been received successfully.
                 </p>
                 <p className="mb-6 text-sm text-[var(--text-muted)]">
-                  Reference No: <span className="font-bold text-brand-crimson">{refNo.slice(0, 8).toUpperCase()}</span>
+                  Reference No: <span className="font-bold text-brand-crimson">{refNo}</span>
                 </p>
                 <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left">
                   <p className="flex items-start gap-2 text-sm text-amber-800">
@@ -149,6 +146,35 @@ export default function TcRequestPage() {
                     <p className="mt-1 text-xs text-[var(--text-muted)]">
                       Find the admission number on the student&apos;s ID card or previous report card
                     </p>
+                  </div>
+
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <label className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
+                        Student Name <span className="text-brand-crimson">*</span>
+                      </label>
+                      <input
+                        {...register("studentName")}
+                        placeholder="Full name as per school records"
+                        className={cn("input-field", errors.studentName && "border-red-400")}
+                      />
+                      {errors.studentName && <p className="mt-1 text-xs text-red-500">{errors.studentName.message}</p>}
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">Class Last Studied</label>
+                      <input {...register("classStudying")} placeholder="e.g. Class VIII" className="input-field" />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]">
+                        Student Date of Birth <span className="text-brand-crimson">*</span>
+                      </label>
+                      <input
+                        {...register("dateOfBirth")}
+                        type="date"
+                        className={cn("input-field", errors.dateOfBirth && "border-red-400")}
+                      />
+                      {errors.dateOfBirth && <p className="mt-1 text-xs text-red-500">{errors.dateOfBirth.message}</p>}
+                    </div>
                   </div>
 
                   <div className="grid gap-5 sm:grid-cols-2">
