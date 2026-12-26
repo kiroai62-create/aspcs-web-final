@@ -45,8 +45,8 @@ export function createApp(): Express {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: "2mb" }));
-  app.use(express.urlencoded({ extended: true, limit: "2mb" }));
+  app.use(express.json({ limit: "25mb" }));
+  app.use(express.urlencoded({ extended: true, limit: "25mb" }));
   if (process.env.NODE_ENV !== "test") app.use(morgan(IS_PROD ? "combined" : "dev"));
 
   app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "30d", immutable: true, fallthrough: false }));

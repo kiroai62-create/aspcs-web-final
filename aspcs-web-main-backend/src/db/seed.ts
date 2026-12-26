@@ -145,25 +145,6 @@ function blogSeedData(adminId: string, officeId: string, editorId: string) {
       seoDescription: null,
       seoKeywords: [] as string[],
     },
-    {
-      title: "Draft: Upcoming Sports Day Event",
-      slug: "upcoming-sports-day-event-draft",
-      excerpt: "Get ready for the most exciting sports event of the year!",
-      content: `<p>Content in progress...</p>`,
-      category: "EVENTS_HIGHLIGHTS",
-      authorId: editorId,
-      coverImage: "",
-      tags: ["sports", "event", "upcoming"],
-      status: "DRAFT",
-      featured: false,
-      views: 0,
-      publishedAt: null as string | null,
-      createdAt: iso(0),
-      updatedAt: iso(0),
-      seoTitle: null,
-      seoDescription: null,
-      seoKeywords: [] as string[],
-    },
   ];
 }
 

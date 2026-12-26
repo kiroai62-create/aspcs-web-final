@@ -26,18 +26,39 @@ export const SCHOOL = {
   email: env.SCHOOL_EMAIL || "info@aspcspatna.ac.in",
 };
 
-/** Refuse to boot in production with well-known secrets. */
-export function assertProductionConfig(isFirstRun: boolean) {
+/**
+ * Production safety without hard failures: if JWT secrets or the first admin
+ * password are missing/weak, generate strong random ones, keep them in
+ * DATA_DIR/secrets.json (so restarts don't log everyone out) and print the
+ * generated admin password once in the logs.
+ */
+export function ensureProductionConfig(isFirstRun: boolean) {
   if (!IS_PROD) return;
-  if (isFirstRun && (!env.SEED_ADMIN_PASSWORD || env.SEED_ADMIN_PASSWORD.length < 10)) {
-    throw new Error(
-      "SEED_ADMIN_PASSWORD (10+ characters) must be set for the first production start. It becomes the Super Admin password."
-    );
-  }
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const fs = require("fs") as typeof import("fs");
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { randomBytes } = require("crypto") as typeof import("crypto");
+  const file = path.join(DATA_DIR, "secrets.json");
+  let saved: Record<string, string> = {};
+  try { saved = JSON.parse(fs.readFileSync(file, "utf-8")); } catch { /* none yet */ }
   const weak = (v?: string) => !v || v.length < 32 || v.startsWith("change_this");
-  if (weak(env.JWT_SECRET) || weak(env.JWT_REFRESH_SECRET)) {
-    throw new Error(
-      "JWT_SECRET and JWT_REFRESH_SECRET must be set to random strings of at least 32 characters in production."
-    );
+  let changed = false;
+  for (const key of ["JWT_SECRET", "JWT_REFRESH_SECRET"]) {
+    if (weak(env[key])) {
+      if (!saved[key]) { saved[key] = randomBytes(48).toString("hex"); changed = true; }
+      env[key] = saved[key];
+    }
+  }
+  if (isFirstRun && (!env.SEED_ADMIN_PASSWORD || env.SEED_ADMIN_PASSWORD.length < 10)) {
+    env.SEED_ADMIN_PASSWORD = randomBytes(9).toString("base64url");
+    console.log("\n================================================================");
+    console.log(" ADMIN LOGIN (generated, shown only once - change it after login)");
+    console.log(`   Email:    ${env.SEED_ADMIN_EMAIL || "admin@aspcs.patna.ac.in"}`);
+    console.log(`   Password: ${env.SEED_ADMIN_PASSWORD}`);
+    console.log("================================================================\n");
+  }
+  if (changed) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(saved, null, 2), { mode: 0o600 });
   }
 }

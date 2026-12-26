@@ -2,8 +2,8 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import fs from "fs";
-import { assertProductionConfig, DATA_DIR, DB_PATH } from "./config";
-assertProductionConfig(!fs.existsSync(DB_PATH));
+import { ensureProductionConfig, DATA_DIR, DB_PATH } from "./config";
+ensureProductionConfig(!fs.existsSync(DB_PATH));
 
 import db from "./db"; // runs migrations + seeds as a side effect
 import { createApp } from "./app";
