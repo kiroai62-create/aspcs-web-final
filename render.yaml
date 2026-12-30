@@ -1,0 +1,41 @@
+# Render.com Blueprint: New > Blueprint > pick this repo.
+services:
+  - type: web
+    name: aspcs-backend
+    runtime: docker
+    rootDir: aspcs-web-main-backend
+    plan: starter            # a paid plan is needed for the persistent disk
+    healthCheckPath: /health
+    disk:
+      name: aspcs-data
+      mountPath: /data
+      sizeGB: 5
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /data
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: SEED_ADMIN_EMAIL
+        value: admin@aspcspatna.ac.in
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+  - type: web
+    name: aspcs-frontend
+    runtime: docker
+    rootDir: aspcs-web-main
+    plan: starter
+    healthCheckPath: /
+    envVars:
+      - key: BACKEND_URL
+        fromService:
+          type: web
+          name: aspcs-backend
+          property: hostport
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false

@@ -16,7 +16,10 @@ const stripSlash = (s: string) => s.replace(/\/+$/, "");
 export function backendOrigin(): string {
   const env = process.env;
   const raw = env["BACKEND_URL"] || env["NEXT_PUBLIC_API_BASE_URL"] || process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:4000";
-  return stripSlash(raw.trim()).replace(/\/api\/v1$/, "");
+  let origin = stripSlash(raw.trim()).replace(/\/api\/v1$/, "");
+  // Some hosts (e.g. Render "hostport") give "host:port" without a scheme.
+  if (!/^https?:\/\//i.test(origin)) origin = `http://${origin}`;
+  return origin;
 }
 export const BACKEND_URL = backendOrigin();
 
@@ -26,6 +29,7 @@ export const API_BASE: string =
     : stripSlash(process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1");
 
 export const SITE_URL = stripSlash(
-  process.env.NEXT_PUBLIC_APP_URL ||
+  process.env["SITE_URL"] ||
+    process.env.NEXT_PUBLIC_APP_URL ||
     (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : "http://localhost:3000")
 );

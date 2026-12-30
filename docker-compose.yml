@@ -1,0 +1,35 @@
+# One command deploy on any server with Docker:
+#   cp .env.example .env   (fill in the values)
+#   docker compose up -d --build
+# Website: http://<server-ip>:3000  (put Nginx/Caddy in front for https + domain)
+services:
+  backend:
+    build: ./aspcs-web-main-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATA_DIR: /data
+    volumes:
+      - aspcs-data:/data
+    # Not exposed publicly: the website proxies /api/v1 and /uploads to it.
+
+  frontend:
+    build:
+      context: ./aspcs-web-main
+      args:
+        SITE_URL: ${SITE_URL:-http://localhost:3000}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      BACKEND_URL: http://backend:4000
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+      PORT: 3000
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+
+volumes:
+  aspcs-data:

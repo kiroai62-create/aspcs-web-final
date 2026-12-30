@@ -7,6 +7,9 @@ Website and admin panel for **Acharya Shree Sudarshan Patna Central School**.
 | `aspcs-web-main/` | Public website + admin panel (`/admin`) | Next.js 16, React 19, Tailwind |
 | `aspcs-web-main-backend/` | REST API, database, file uploads, PDF reports | Node 22, Express, SQLite |
 
+**Hosting anywhere (VPS with Docker or PM2, Render, Fly.io, Railway...): see [SETUP_GUIDE.md](SETUP_GUIDE.md).**
+Quick start on any server with Docker: `cp .env.example .env`, fill it in, then `docker compose up -d --build`.
+
 The browser only talks to the Next.js app. Next.js forwards `/api/v1/*` and `/uploads/*`
 to the backend, so there is no CORS setup and the backend address never ends up in client code.
 
