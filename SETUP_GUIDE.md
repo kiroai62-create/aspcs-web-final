@@ -29,37 +29,39 @@ Neeche apna hosting choose karo:
 ## V. Vercel (website) + backend kahin bhi
 
 Vercel par **sirf website** chalti hai. Backend ko permanent disk chahiye (database + photos),
-jo Vercel nahi deta, isliye backend Railway / Render / VPS par rahega (jo abhi Railway par chal raha hai, wahi use karo).
+jo Vercel nahi deta, isliye backend Railway / Render / VPS par rahega.
 
-### 1. Backend (Railway par jo hai) me 2 variables add/update karo
+Vercel par website `/api/v1` aur `/uploads` ko Vercel ke edge se seedha backend par bhej deti hai,
+isliye CORS ki zaroorat nahi aur bade (10 MB) uploads bhi chalte hain.
 
-| Variable | Value |
-|---|---|
-| `ALLOWED_ORIGINS` | `https://<project>.vercel.app,https://aspcspatna.ac.in,https://www.aspcspatna.ac.in` |
-| `PUBLIC_BASE_URL` | backend ka public URL, jaise `https://remarkable-mercy-production-a34f2735.up.railway.app` |
-
-`PUBLIC_BASE_URL` zaroori hai: isse uploaded photos seedha backend se khulti hain
-(Vercel bade files, 4.5 MB se upar, apne through nahi bhejta). Ye sirf **naye** uploads par lagta hai.
-
-### 2. Vercel par website
+### 1. Vercel par project banao
 
 1. vercel.com → **Add New → Project** → ye GitHub repo import karo.
-2. **Root Directory** = `aspcs-web-main` (Framework: Next.js apne aap aayega). Build settings mat chhedo.
-3. **Environment Variables**:
+2. **Root Directory** = `aspcs-web-main` (Edit dabake choose karo). Baaki build settings mat chhedo,
+   `aspcs-web-main/vercel.json` sab set kar deta hai.
+3. **Environment Variables** (Production + Preview dono par):
 
    | Variable | Value |
    |---|---|
-   | `NEXT_PUBLIC_API_BASE_URL` | `https://<backend-url>/api/v1` |
-   | `BACKEND_URL` | `https://<backend-url>` |
-   | `NEXT_PUBLIC_APP_URL` | `https://aspcspatna.ac.in` (ya `https://<project>.vercel.app`) |
+   | `BACKEND_URL` | backend ka public URL, `/api/v1` ke bina, jaise `https://remarkable-mercy-production-a34f2735.up.railway.app` |
+   | `NEXT_PUBLIC_APP_URL` | `https://aspcspatna.ac.in` (domain lagne tak `https://<project>.vercel.app`) |
 
-4. **Deploy**. Variables baad me badlo to **Redeploy** karna padega.
+   `NEXT_PUBLIC_API_BASE_URL` **mat daalo** (daaloge to browser seedha backend ko call karega aur CORS chahiye hoga).
+4. **Deploy**. Variable badlo to **Redeploy** karna padega.
 5. Check: `https://<project>.vercel.app/api/v1/health` → `{"status":"ok"}`.
-6. Custom domain: Vercel → Project → **Settings → Domains** → `aspcspatna.ac.in` add karo, jo DNS record Vercel bataye wo lagao
-   (**MX records mat chhedna**). Domain ko `ALLOWED_ORIGINS` me bhi daalna.
 
-> Vercel ke preview links (`...-git-branch-...vercel.app`) ka address har baar badalta hai; un par admin/forms
-> tabhi chalenge jab wo URL bhi `ALLOWED_ORIGINS` me ho. Live (production) domain par koi dikkat nahi.
+### 2. Backend (Railway)
+
+Backend me kuch badalne ki zaroorat nahi. Bas ye dhyan rakho: backend service par **public domain** ho
+(Settings → Networking → Generate Domain), Volume `/data` laga ho, aur service chalti rahe.
+
+### 3. Custom domain
+
+Vercel → Project → **Settings → Domains** → `aspcspatna.ac.in` aur `www.aspcspatna.ac.in` add karo,
+jo DNS record Vercel bataye wo lagao (**MX records mat chhedna**). Phir `NEXT_PUBLIC_APP_URL` domain par set karke Redeploy.
+
+Domain Vercel par shift hone ke baad Railway wali **website** service band kar sakte ho (credit bachega).
+**Backend service band mat karna.**
 
 ---
 

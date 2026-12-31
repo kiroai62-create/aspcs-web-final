@@ -108,7 +108,7 @@ export default function GalleryPage() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.06 }}>
                   <HoverImage
-                    src={album.coverImageUrl ?? "/images/placeholder.jpg"}
+                    src={album.coverImageUrl ?? "/images/school-building.jpg"}
                     alt={album.title}
                     title={album.title}
                     subtitle={album.category}
